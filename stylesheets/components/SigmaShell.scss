@@ -1,0 +1,351 @@
+// Sigma column shell. SPDX-License-Identifier: AGPL-3.0-only
+
+.SigmaShell {
+  --sg-bg: #1a1b26;
+  --sg-panel: #16161e;
+  --sg-border: #292e42;
+  --sg-fg: #c0caf5;
+  --sg-muted: #8089b3;
+  --sg-accent: #7aa2f7;
+  --sg-sel: #283457;
+  --sg-green: #9ece6a;
+
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  height: 100%;
+  min-width: 0;
+  background: var(--sg-bg);
+  color: var(--sg-fg);
+  font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 14px;
+
+  &__col {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    border-right: 1px solid var(--sg-border);
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    &--menu {
+      width: 200px;
+    }
+
+    &--list {
+      width: 340px;
+    }
+  }
+
+  &__title {
+    flex: none;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: var(--sg-muted);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__row {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 30px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--sg-fg);
+    font: inherit;
+    text-align: left;
+    cursor: default;
+    width: 100%;
+
+    &--two {
+      height: 48px;
+    }
+
+    &--sel {
+      background: var(--sg-sel);
+    }
+
+    &--focus {
+      background: var(--sg-accent);
+      color: var(--sg-bg);
+
+      .SigmaShell__sub,
+      .SigmaShell__arrow {
+        color: var(--sg-bg);
+      }
+      .SigmaShell__badge {
+        color: var(--sg-bg);
+      }
+    }
+  }
+
+  &__label {
+    flex: 1;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  &__name,
+  &__sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__sub {
+    font-size: 12px;
+    color: var(--sg-muted);
+  }
+
+  &__arrow {
+    color: var(--sg-muted);
+  }
+
+  &__badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sg-green);
+  }
+
+  &__chat {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  &__conversation {
+    height: 100%;
+  }
+
+  &__embed {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    overflow: hidden;
+  }
+}
+
+.SigmaShell {
+  &__preview {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    overflow: hidden;
+    opacity: 0.7;
+  }
+
+  &__bubble {
+    align-self: flex-start;
+    max-width: 70%;
+    background: #24283b;
+    color: var(--sg-fg);
+    padding: 8px 12px;
+    border-radius: 10px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+
+    &--out {
+      align-self: flex-end;
+      background: #2f3d6b;
+    }
+  }
+
+  &__menu {
+    position: fixed;
+    z-index: 10000;
+    width: 200px;
+    background: var(--sg-bg);
+    border: 1px solid var(--sg-accent);
+  }
+
+  &__menu-row {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: var(--sg-fg);
+
+    &--focus {
+      background: var(--sg-accent);
+      color: var(--sg-bg);
+    }
+  }
+}
+
+[data-sigma-selected='true'] {
+  outline: 2px solid #7aa2f7;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+// Sigma: retheme Signal's conversation view to match the columns.
+.SigmaShell__conversation {
+  // Text only: leave elements that use the SignalSymbols icon font alone.
+  & {
+    font-family: inherit;
+  }
+
+  *:not([class*='symbol']):not([class*='Symbol']):not([class*='icon']):not([class*='Icon']):not(svg):not(path) {
+    font-family: inherit;
+  }
+
+  .ConversationPanel,
+  .CompositionArea__toggle-large {
+    background: #1a1b26 !important;
+  }
+
+  .module-message__container {
+    background: #24283b !important;
+    color: #c0caf5 !important;
+    border-radius: 10px !important;
+  }
+
+  .module-message--outgoing .module-message__container {
+    background: #2f3d6b !important;
+  }
+
+  .module-composition-input__input {
+    background: #1a1b26 !important;
+    border: 1px solid #292e42;
+    border-radius: 8px;
+    color: #c0caf5;
+  }
+
+  .module-composition-input__input:focus-within {
+    border-color: #7aa2f7;
+  }
+}
+
+// Sigma: quoted replies (composer preview and inside bubbles).
+.SigmaShell__conversation {
+  .quote-wrapper {
+    padding: 0 18px;
+  }
+
+  .module-quote {
+    background: #1f2335 !important;
+    color: #c0caf5 !important;
+    border-radius: 6px !important;
+    border: 1px solid #292e42;
+  }
+
+  .module-quote__primary__text,
+  .module-quote__primary__author-name,
+  .module-quote__primary,
+  .module-quote__generic-file__text {
+    color: #c0caf5 !important;
+  }
+
+  .module-quote__primary__author-name {
+    color: #7aa2f7 !important;
+  }
+
+  .module-quote--outgoing,
+  .module-quote--incoming {
+    border-inline-start: 3px solid #7aa2f7;
+  }
+}
+
+// Sigma: dialogs (delete confirmation, forward, etc.). They render outside
+// the shell in a portal, so these are global.
+.axo-dialog-overlay {
+  background: rgba(10, 10, 16, 0.72) !important;
+}
+
+.axo-dialog-content {
+  background: #16161e !important;
+  border: 1px solid #292e42;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #8089b3 !important;
+  font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
+
+  * {
+    font-family: inherit;
+  }
+
+  .axo-alert-dialog-title,
+  [class*='axo-dialog-title'],
+  h1,
+  h2 {
+    color: #c0caf5 !important;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .axo-alert-dialog-footer {
+    gap: 0;
+    padding: 0;
+    margin-top: 16px;
+    border-top: 1px solid #292e42;
+  }
+
+  .axo-alert-dialog-footer button,
+  button.axo-button {
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #c0caf5 !important;
+    border: 0;
+    border-right: 1px solid #292e42;
+    flex: 1;
+    min-height: 36px;
+    font-weight: 400;
+    text-transform: none;
+
+    &:last-child {
+      border-right: 0;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: #7aa2f7 !important;
+      color: #1a1b26 !important;
+      outline: none;
+    }
+  }
+
+  .axo-button-strong-destructive,
+  .axo-button-subtle-destructive,
+  .axo-button-implied-destructive {
+    color: #f7768e !important;
+
+    &:hover,
+    &:focus-visible {
+      background: #f7768e !important;
+      color: #1a1b26 !important;
+    }
+  }
+}
+
+// Older dialog style (module-Modal) used by several other prompts.
+.module-Modal,
+.module-Modal__overlay-container .module-Modal {
+  background: #16161e !important;
+  border: 1px solid #292e42;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #c0caf5 !important;
+  font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
+}
+.module-Modal__overlay {
+  background: rgba(10, 10, 16, 0.72) !important;
+}
