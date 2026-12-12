@@ -7,6 +7,7 @@ import type { JSX, ReactNode } from 'react';
 import { Avatar, AvatarSize } from './Avatar.dom.tsx';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
+import { ProfileEditorPage, SettingsPage } from '../types/Nav.std.ts';
 
 export type SigmaSection = 'chats' | 'calls' | 'profile' | 'settings';
 
@@ -17,7 +18,48 @@ const SECTIONS: ReadonlyArray<{ id: SigmaSection; label: string }> = [
   { id: 'settings', label: 'Settings' },
 ];
 
-type Zone = 'menu' | 'list' | 'chat' | 'messages';
+type Zone = 'menu' | 'list' | 'content' | 'chat' | 'messages';
+
+export type SigmaCall = Readonly<{
+  id: string;
+  conversationId: string;
+  conversation: ConversationType | undefined;
+  title: string;
+  label: string;
+  missed: boolean;
+  video: boolean;
+  when: string;
+}>;
+
+const PROFILE_ITEMS: ReadonlyArray<{ label: string; state: ProfileEditorPage }> = [
+  { label: 'Profile', state: ProfileEditorPage.None },
+  { label: 'Name', state: ProfileEditorPage.ProfileName },
+  { label: 'About', state: ProfileEditorPage.Bio },
+  { label: 'Username', state: ProfileEditorPage.Username },
+  { label: 'Username link', state: ProfileEditorPage.UsernameLink },
+];
+
+const SETTINGS_ITEMS: ReadonlyArray<{ label: string; page: SettingsPage }> = [
+  { label: 'General', page: SettingsPage.General },
+  { label: 'Appearance', page: SettingsPage.Appearance },
+  { label: 'Chats', page: SettingsPage.Chats },
+  { label: 'Calls', page: SettingsPage.Calls },
+  { label: 'Notifications', page: SettingsPage.Notifications },
+  { label: 'Privacy', page: SettingsPage.Privacy },
+  { label: 'Data usage', page: SettingsPage.DataUsage },
+  { label: 'Linked devices', page: SettingsPage.LinkedDevices },
+  { label: 'Account', page: SettingsPage.Account },
+  { label: 'Backups', page: SettingsPage.Backups },
+];
+
+type Row = Readonly<{
+  key: string;
+  label: string;
+  sub?: string;
+  badge?: string;
+  danger?: boolean;
+  avatar?: { conversation?: ConversationType; title: string };
+}>;
 
 export type SigmaPreviewMessage = Readonly<{
   id: string;
@@ -105,7 +147,11 @@ export type SigmaShellProps = Readonly<{
   onDelete: (messageId: string) => void;
   loadPreview: (conversationId: string) => Promise<ReadonlyArray<SigmaPreviewMessage>>;
   renderConversationView: (id: string) => JSX.Element;
-  renderCallsTab: () => ReactNode;
+  calls: ReadonlyArray<SigmaCall>;
+  onCall: (conversationId: string, video: boolean) => void;
+  onMarkCallsViewed: () => void;
+  onSelectProfileItem: (state: ProfileEditorPage) => void;
+  onSelectSettingsPage: (page: SettingsPage) => void;
   renderSettingsTab: () => ReactNode;
 }>;
 
@@ -131,6 +177,84 @@ function previewOf(c: ConversationType): string {
   return m.text;
 }
 
+function SigmaAvatar({
+  conversation,
+  title,
+  size,
+  i18n,
+}: {
+  conversation?: ConversationType;
+  title: string;
+  size: AvatarSize;
+  i18n: LocalizerType;
+}): JSX.Element {
+  return (
+    <Avatar
+      avatarUrl={conversation?.avatarUrl}
+      avatarPlaceholderGradient={conversation?.avatarPlaceholderGradient}
+      badge={undefined}
+      color={conversation?.color}
+      conversationType={conversation?.type ?? 'direct'}
+      hasAvatar={conversation?.hasAvatar}
+      i18n={i18n}
+      noteToSelf={conversation?.isMe}
+      phoneNumber={conversation?.phoneNumber}
+      profileName={conversation?.profileName}
+      size={size}
+      title={title}
+    />
+  );
+}
+
+function CallDetail({
+  call,
+  calls,
+  i18n,
+}: {
+  call: SigmaCall | undefined;
+  calls: ReadonlyArray<SigmaCall>;
+  i18n: LocalizerType;
+}): JSX.Element | null {
+  if (!call) {
+    return null;
+  }
+  const history = calls
+    .filter(c => c.conversationId === call.conversationId)
+    .slice(0, 10);
+  return (
+    <div className="SigmaShell__detail">
+      <div className="SigmaShell__title">{call.title}</div>
+      <div className="SigmaShell__detail-head">
+        <SigmaAvatar
+          conversation={call.conversation}
+          title={call.title}
+          size={AvatarSize.SIXTY_FOUR}
+          i18n={i18n}
+        />
+        <span className="SigmaShell__detail-name">{call.title}</span>
+      </div>
+      <div className="SigmaShell__actions">
+        <span className="SigmaShell__action SigmaShell__action--primary">
+          <u>C</u>all
+        </span>
+        <span className="SigmaShell__action">
+          <u>V</u>ideo
+        </span>
+        <span className="SigmaShell__action">
+          <u>M</u>essage
+        </span>
+      </div>
+      <div className="SigmaShell__title">History</div>
+      {history.map(h => (
+        <div key={h.id} className="SigmaShell__hist">
+          <span className={h.missed ? 'SigmaShell__missed' : ''}>{h.label}</span>
+          <span className="SigmaShell__sub">{h.when}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SigmaShell({
   i18n,
   section,
@@ -149,37 +273,99 @@ export function SigmaShell({
   onDelete,
   loadPreview,
   renderConversationView,
-  renderCallsTab,
+  calls,
+  onCall,
+  onMarkCallsViewed,
+  onSelectProfileItem,
+  onSelectSettingsPage,
   renderSettingsTab,
 }: SigmaShellProps): JSX.Element {
   const [zone, setZone] = useState<Zone>(
     selectedConversationId ? 'chat' : 'menu'
   );
-  const [highlight, setHighlight] = useState(0);
+  const [highlights, setHighlights] = useState<Record<SigmaSection, number>>({
+    chats: 0,
+    calls: 0,
+    profile: 0,
+    settings: 0,
+  });
   const listRef = useRef<HTMLDivElement>(null);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
   const [menuPos, setMenuPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Keep the highlight on the open chat when it changes elsewhere.
+  // Rows of the second column, per section.
+  const rows: ReadonlyArray<Row> =
+    section === 'chats'
+      ? conversations.map(c => ({
+          key: c.id,
+          label: c.isMe ? 'Note to self' : c.title,
+          sub: previewOf(c) || undefined,
+          badge: c.unreadCount ? String(c.unreadCount) : undefined,
+          avatar: { conversation: c, title: c.title },
+        }))
+      : section === 'calls'
+        ? calls.map(c => ({
+            key: c.id,
+            label: c.title,
+            sub: `${c.label} · ${c.when}`,
+            badge: c.missed ? '!' : undefined,
+            danger: c.missed,
+            avatar: { conversation: c.conversation, title: c.title },
+          }))
+        : section === 'profile'
+          ? PROFILE_ITEMS.map(i => ({ key: i.label, label: i.label }))
+          : SETTINGS_ITEMS.map(i => ({ key: i.label, label: i.label }));
+
+  const highlight = highlights[section];
+  const clamped = Math.min(highlight, Math.max(rows.length - 1, 0));
+  const setHighlight = useCallback(
+    (n: number) => setHighlights(h => ({ ...h, [section]: n })),
+    [section]
+  );
+  const highlightedCall = section === 'calls' ? calls[clamped] : undefined;
+
+  // Keep the chat highlight on the open chat when it changes elsewhere.
   useEffect(() => {
     if (!selectedConversationId) {
       return;
     }
     const idx = conversations.findIndex(c => c.id === selectedConversationId);
     if (idx >= 0) {
-      setHighlight(idx);
+      setHighlights(h => ({ ...h, chats: idx }));
     }
   }, [selectedConversationId, conversations]);
-
-  const clamped = Math.min(highlight, Math.max(conversations.length - 1, 0));
 
   useEffect(() => {
     const el = listRef.current?.querySelector<HTMLElement>(
       '[data-highlighted="true"]'
     );
     el?.scrollIntoView({ block: 'nearest' });
-  }, [clamped, zone]);
+  }, [clamped, zone, section]);
+
+  // Moving through Profile / Settings items shows that page on the right.
+  useEffect(() => {
+    if (zone === 'menu') {
+      return;
+    }
+    if (section === 'profile') {
+      const item = PROFILE_ITEMS[clamped];
+      if (item) {
+        onSelectProfileItem(item.state);
+      }
+    } else if (section === 'settings') {
+      const item = SETTINGS_ITEMS[clamped];
+      if (item) {
+        onSelectSettingsPage(item.page);
+      }
+    }
+  }, [zone, section, clamped, onSelectProfileItem, onSelectSettingsPage]);
+
+  useEffect(() => {
+    if (section === 'calls' && zone !== 'menu') {
+      onMarkCallsViewed();
+    }
+  }, [section, zone, onMarkCallsViewed]);
 
   useEffect(() => {
     document
@@ -367,14 +553,12 @@ export function SigmaShell({
           return;
         }
         if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
           if (profileOpen) {
-            ev.preventDefault();
-            ev.stopPropagation();
             onCloseProfile();
             return;
           }
-          ev.preventDefault();
-          ev.stopPropagation();
           // First Esc cancels a pending reply; the next one leaves the chat.
           if (document.querySelector('.SigmaShell__conversation .quote-wrapper')) {
             onClearQuote();
@@ -402,6 +586,21 @@ export function SigmaShell({
         }
         return;
       }
+
+      // ---- inside an embedded page (Profile / Settings)
+      if (zone === 'content') {
+        if (modalOpen) {
+          return;
+        }
+        if (ev.key === 'Escape' || (ev.key === 'ArrowLeft' && !typing)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          (document.activeElement as HTMLElement | null)?.blur();
+          setZone('list');
+        }
+        return;
+      }
+
       if (typing) {
         return;
       }
@@ -411,35 +610,71 @@ export function SigmaShell({
       if (zone === 'menu') {
         if (ev.key === 'ArrowDown') {
           ev.preventDefault();
-          onSelectSection(SECTIONS[Math.min(idx + 1, SECTIONS.length - 1)]?.id ?? 'chats');
+          onSelectSection(
+            SECTIONS[Math.min(idx + 1, SECTIONS.length - 1)]?.id ?? 'chats'
+          );
         } else if (ev.key === 'ArrowUp') {
           ev.preventDefault();
           onSelectSection(SECTIONS[Math.max(idx - 1, 0)]?.id ?? 'chats');
         } else if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
           ev.preventDefault();
-          if (section === 'chats') {
-            setZone('list');
-          }
+          setZone('list');
         }
         return;
       }
 
       if (zone === 'list') {
+        if (modalOpen) {
+          return;
+        }
         if (ev.key === 'ArrowDown') {
           ev.preventDefault();
-          setHighlight(Math.min(clamped + 1, conversations.length - 1));
+          setHighlight(Math.min(clamped + 1, rows.length - 1));
         } else if (ev.key === 'ArrowUp') {
           ev.preventDefault();
           setHighlight(Math.max(clamped - 1, 0));
-        } else if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
-          ev.preventDefault();
-          const c = conversations[clamped];
-          if (c) {
-            open(c.id);
-          }
         } else if (ev.key === 'ArrowLeft') {
           ev.preventDefault();
           setZone('menu');
+        } else if (section === 'chats') {
+          if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
+            ev.preventDefault();
+            const c = conversations[clamped];
+            if (c) {
+              open(c.id);
+            }
+          }
+        } else if (section === 'calls') {
+          const call = calls[clamped];
+          if (!call) {
+            return;
+          }
+          const k = ev.key.toLowerCase();
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            onCall(call.conversationId, call.video);
+          } else if (k === 'c') {
+            ev.preventDefault();
+            onCall(call.conversationId, false);
+          } else if (k === 'v') {
+            ev.preventDefault();
+            onCall(call.conversationId, true);
+          } else if (k === 'm') {
+            ev.preventDefault();
+            onSelectSection('chats');
+            open(call.conversationId);
+          }
+        } else if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
+          // Profile / Settings: move into the page on the right.
+          ev.preventDefault();
+          setZone('content');
+          setTimeout(() => {
+            document
+              .querySelector<HTMLElement>(
+                '.SigmaShell__embed button:not([disabled]), .SigmaShell__embed input, .SigmaShell__embed [tabindex="0"]'
+              )
+              ?.focus();
+          }, 50);
         }
       }
     }
@@ -449,6 +684,8 @@ export function SigmaShell({
     zone,
     section,
     conversations,
+    calls,
+    rows.length,
     clamped,
     selectedConversationId,
     selectedMessageId,
@@ -457,18 +694,13 @@ export function SigmaShell({
     onSelectSection,
     onOpenProfile,
     onCloseProfile,
+    onCall,
     open,
     leaveChat,
     runAction,
     onClearQuote,
+    setHighlight,
   ]);
-
-  // Leaving the chats section closes nothing, but menu focus is implied.
-  useEffect(() => {
-    if (section !== 'chats' && zone === 'list') {
-      setZone('menu');
-    }
-  }, [section, zone]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
     const selected = s.id === section;
@@ -481,6 +713,9 @@ export function SigmaShell({
           selected ? (focused ? 'SigmaShell__row--focus' : 'SigmaShell__row--sel') : ''
         }`}
         onClick={() => {
+          if (s.id === 'chats') {
+            onCloseConversation();
+          }
           onSelectSection(s.id);
           setZone('menu');
         }}
@@ -494,85 +729,41 @@ export function SigmaShell({
     );
   }
 
-  let content: ReactNode;
-  if (section === 'chats') {
-    content = (
-      <>
-        <div className="SigmaShell__col SigmaShell__col--list" ref={listRef}>
-          <div className="SigmaShell__title">Chats</div>
-          {conversations.map((c, i) => {
-            const highlighted = i === clamped;
-            const focused = zone === 'list';
-            const preview = previewOf(c);
-            return (
-              <button
-                key={c.id}
-                type="button"
-                data-highlighted={highlighted}
-                className={`SigmaShell__row SigmaShell__row--two ${
-                  highlighted
-                    ? focused
-                      ? 'SigmaShell__row--focus'
-                      : 'SigmaShell__row--sel'
-                    : ''
-                }`}
-                onClick={() => {
-                  setHighlight(i);
-                  open(c.id);
-                }}
-              >
-                <Avatar
-                  avatarUrl={c.avatarUrl}
-                  avatarPlaceholderGradient={c.avatarPlaceholderGradient}
-                  badge={undefined}
-                  color={c.color}
-                  conversationType={c.type}
-                  hasAvatar={c.hasAvatar}
-                  i18n={i18n}
-                  noteToSelf={c.isMe}
-                  phoneNumber={c.phoneNumber}
-                  profileName={c.profileName}
-                  size={AvatarSize.THIRTY_TWO}
-                  title={c.title}
-                />
-                <span className="SigmaShell__text">
-                  <span className="SigmaShell__name">
-                    {c.isMe ? 'Note to self' : c.title}
-                  </span>
-                  {preview ? (
-                    <span className="SigmaShell__sub">{preview}</span>
-                  ) : null}
-                </span>
-                {c.unreadCount ? (
-                  <span className="SigmaShell__badge">{c.unreadCount}</span>
-                ) : null}
-              </button>
-            );
-          })}
+  const sectionTitle = SECTIONS.find(x => x.id === section)?.label ?? '';
+
+  // The big area on the right stays empty while the focus is on the menu.
+  let right: ReactNode = null;
+  if (zone !== 'menu') {
+    if (section === 'chats') {
+      right = selectedConversationId ? (
+        <div
+          key={selectedConversationId}
+          id={`conversation-${selectedConversationId}`}
+          className="SigmaShell__conversation"
+          onFocusCapture={() => setZone('chat')}
+        >
+          {renderConversationView(selectedConversationId)}
         </div>
-        <div className="SigmaShell__chat">
-          {selectedConversationId ? (
-            <div
-              key={selectedConversationId}
-              id={`conversation-${selectedConversationId}`}
-              className="SigmaShell__conversation"
-              onFocusCapture={() => setZone('chat')}
-            >
-              {renderConversationView(selectedConversationId)}
-            </div>
-          ) : conversations[clamped] ? (
-            <Preview
-              conversationId={conversations[clamped].id}
-              loadPreview={loadPreview}
-            />
-          ) : null}
+      ) : conversations[clamped] ? (
+        <Preview
+          conversationId={conversations[clamped].id}
+          loadPreview={loadPreview}
+        />
+      ) : null;
+    } else if (section === 'calls') {
+      right = (
+        <CallDetail call={highlightedCall} calls={calls} i18n={i18n} />
+      );
+    } else {
+      right = (
+        <div
+          className="SigmaShell__embed"
+          onMouseDownCapture={() => setZone('content')}
+        >
+          {renderSettingsTab()}
         </div>
-      </>
-    );
-  } else if (section === 'calls') {
-    content = <div className="SigmaShell__embed">{renderCallsTab()}</div>;
-  } else {
-    content = <div className="SigmaShell__embed">{renderSettingsTab()}</div>;
+      );
+    }
   }
 
   return (
@@ -581,7 +772,72 @@ export function SigmaShell({
         <div className="SigmaShell__title">Sigma</div>
         {SECTIONS.map(menuRow)}
       </div>
-      {content}
+      <div className="SigmaShell__col SigmaShell__col--list" ref={listRef}>
+        <div className="SigmaShell__title">{sectionTitle}</div>
+        {rows.map((r, i) => {
+          const highlighted = i === clamped;
+          const focused = zone === 'list';
+          return (
+            <button
+              key={r.key}
+              type="button"
+              data-highlighted={highlighted}
+              className={`SigmaShell__row ${
+                r.avatar ? 'SigmaShell__row--two' : ''
+              } ${
+                highlighted
+                  ? focused
+                    ? 'SigmaShell__row--focus'
+                    : 'SigmaShell__row--sel'
+                  : ''
+              }`}
+              onClick={() => {
+                setHighlight(i);
+                if (section === 'chats') {
+                  const c = conversations[i];
+                  if (c) {
+                    open(c.id);
+                  }
+                } else {
+                  setZone('list');
+                }
+              }}
+            >
+              {r.avatar ? (
+                <SigmaAvatar
+                  conversation={r.avatar.conversation}
+                  title={r.avatar.title}
+                  size={AvatarSize.THIRTY_TWO}
+                  i18n={i18n}
+                />
+              ) : null}
+              <span className="SigmaShell__text">
+                <span className="SigmaShell__name">{r.label}</span>
+                {r.sub ? (
+                  <span
+                    className={`SigmaShell__sub ${
+                      r.danger ? 'SigmaShell__missed' : ''
+                    }`}
+                  >
+                    {r.sub}
+                  </span>
+                ) : null}
+              </span>
+              {r.badge ? (
+                <span
+                  className={`SigmaShell__badge ${
+                    r.danger ? 'SigmaShell__missed' : ''
+                  }`}
+                >
+                  {r.badge}
+                </span>
+              ) : null}
+              {!r.avatar ? <span className="SigmaShell__arrow">›</span> : null}
+            </button>
+          );
+        })}
+      </div>
+      <div className="SigmaShell__chat">{right}</div>
       {menuIndex != null ? (
         <div
           className="SigmaShell__menu"

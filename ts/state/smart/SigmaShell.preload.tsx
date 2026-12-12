@@ -1,7 +1,7 @@
 // Sigma: connects the column shell to the redux store.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { useSelector } from 'react-redux';
 
@@ -12,6 +12,7 @@ import type { SmartNavTabsProps } from './NavTabs.preload.tsx';
 import { getIntl } from '../selectors/user.std.ts';
 import {
   getAllConversationsUnreadStats,
+  getConversationSelector,
   getLeftPaneLists,
   getTargetedMessage,
   getTargetedMessageSource,
@@ -31,13 +32,24 @@ import {
   SettingsPage,
 } from '../../types/Nav.std.ts';
 import { PanelType } from '../../types/Panels.std.ts';
+import type { Location } from '../../types/Nav.std.ts';
 import { DataReader } from '../../sql/Client.dom.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
 import { ForwardMessagesModalType } from '../../components/ForwardMessagesModal.dom.tsx';
-import type { SigmaPreviewMessage } from '../../components/SigmaShell.dom.tsx';
+import type {
+  SigmaPreviewMessage,
+  SigmaCall,
+} from '../../components/SigmaShell.dom.tsx';
+import {
+  CallDirection,
+  CallHistoryFilterStatus,
+  CallType,
+} from '../../types/CallDisposition.std.ts';
+import { getCallHistoryEdition } from '../selectors/callHistory.std.ts';
+import { useCallHistoryActions } from '../ducks/callHistory.preload.ts';
+import { useCallingActions } from '../ducks/calling.preload.ts';
 
 export const SmartSigmaShell = memo(function SmartSigmaShell({
-  renderCallsTab,
   renderSettingsTab,
 }: SmartNavTabsProps): JSX.Element {
   const i18n = useSelector(getIntl);
@@ -49,6 +61,12 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
   const targetedMessageSource = useSelector(getTargetedMessageSource);
 
   const { changeLocation } = useNavActions();
+  const getConversation = useSelector(getConversationSelector);
+  const callHistoryEdition = useSelector(getCallHistoryEdition);
+  const { onOutgoingAudioCallInConversation, onOutgoingVideoCallInConversation } =
+    useCallingActions();
+  const { markCallsTabViewed } = useCallHistoryActions();
+  const [calls, setCalls] = useState<ReadonlyArray<SigmaCall>>([]);
   const {
     onConversationClosed,
     onConversationOpened,
@@ -61,6 +79,102 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     useComposerActions();
   const { toggleForwardMessagesModal, toggleDeleteMessagesModal } =
     useGlobalModalActions();
+
+  useEffect(() => {
+    let cancelled = false;
+    void DataReader.getCallHistoryGroups(
+      {
+        status: CallHistoryFilterStatus.All,
+        callLinkRoomIds: null,
+        conversationIds: null,
+      },
+      { offset: 0, limit: 60 }
+    ).then(groups => {
+      if (cancelled) {
+        return;
+      }
+      setCalls(
+        groups
+          .filter(g => g.type !== CallType.Adhoc)
+          .map(g => {
+            const conversation = getConversation(g.peerId);
+            const status = String(g.status);
+            const missed =
+              status === 'Missed' || status === 'MissedNotificationProfile';
+            const prefix = g.type === CallType.Group ? 'Group ' : '';
+            const kind = missed
+              ? 'Missed'
+              : status === 'Declined'
+                ? 'Declined'
+                : g.direction === CallDirection.Outgoing
+                  ? 'Outgoing'
+                  : 'Incoming';
+            const d = new Date(g.timestamp);
+            const sameDay = d.toDateString() === new Date().toDateString();
+            return {
+              id: `${g.peerId}-${g.timestamp}`,
+              conversationId: conversation?.id ?? g.peerId,
+              conversation,
+              title: conversation?.title ?? 'Unknown',
+              label: `${prefix}${g.type === CallType.Video ? 'video · ' : ''}${kind}`,
+              missed,
+              video: g.type === CallType.Video,
+              when: sameDay
+                ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : d.toLocaleDateString([], { day: 'numeric', month: 'short' }),
+            };
+          })
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [callHistoryEdition, getConversation]);
+
+  const onCall = useCallback(
+    (conversationId: string, video: boolean) => {
+      if (video) {
+        void onOutgoingVideoCallInConversation(conversationId);
+      } else {
+        void onOutgoingAudioCallInConversation(conversationId);
+      }
+    },
+    [onOutgoingAudioCallInConversation, onOutgoingVideoCallInConversation]
+  );
+
+  const onMarkCallsViewed = useCallback(() => {
+    void markCallsTabViewed();
+  }, [markCallsTabViewed]);
+
+  const onSelectProfileItem = useCallback(
+    (state: ProfileEditorPage) => {
+      if (
+        location.tab === NavTab.Settings &&
+        location.details.page === SettingsPage.Profile &&
+        location.details.state === state
+      ) {
+        return;
+      }
+      void changeLocation({
+        tab: NavTab.Settings,
+        details: { page: SettingsPage.Profile, state },
+      });
+    },
+    [changeLocation, location]
+  );
+
+  const onSelectSettingsPage = useCallback(
+    (page: SettingsPage) => {
+      if (location.tab === NavTab.Settings && location.details.page === page) {
+        return;
+      }
+      void changeLocation({
+        tab: NavTab.Settings,
+        details: { page },
+      } as Location);
+    },
+    [changeLocation, location]
+  );
 
   let section: SigmaSection = 'chats';
   if (location.tab === NavTab.Calls) {
@@ -259,7 +373,11 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       loadPreview={loadPreview}
       onOpenProfile={onOpenProfile}
       renderConversationView={renderConversationView}
-      renderCallsTab={renderCallsTab}
+      calls={calls}
+      onCall={onCall}
+      onMarkCallsViewed={onMarkCallsViewed}
+      onSelectProfileItem={onSelectProfileItem}
+      onSelectSettingsPage={onSelectSettingsPage}
       renderSettingsTab={renderSettingsTab}
     />
   );

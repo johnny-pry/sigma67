@@ -349,3 +349,69 @@
 .module-Modal__overlay {
   background: rgba(10, 10, 16, 0.72) !important;
 }
+
+// Calls detail column and embedded Profile/Settings pages.
+.SigmaShell {
+  &__detail {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  &__detail-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px 14px;
+  }
+
+  &__detail-name {
+    font-size: 16px;
+  }
+
+  &__actions {
+    display: flex;
+    margin: 0 14px 14px;
+    border: 1px solid var(--sg-accent);
+    width: max-content;
+  }
+
+  &__action {
+    padding: 6px 16px;
+    color: var(--sg-fg);
+
+    &--primary {
+      background: var(--sg-accent);
+      color: var(--sg-bg);
+    }
+  }
+
+  &__hist {
+    display: flex;
+    justify-content: space-between;
+    height: 30px;
+    align-items: center;
+    padding: 0 14px;
+  }
+
+  &__missed {
+    color: #f7768e !important;
+  }
+
+  // Signal's own settings page, without its left page list (we have our own).
+  &__embed {
+    --axo-color-surface-primary: #1a1b26;
+    --axo-color-label-primary: #c0caf5;
+    font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
+
+    .NavSidebar {
+      display: none !important;
+    }
+
+    .Preferences {
+      background: #1a1b26;
+      color: #c0caf5;
+    }
+  }
+}

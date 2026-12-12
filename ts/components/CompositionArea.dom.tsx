@@ -1012,6 +1012,7 @@ export const CompositionArea = memo(function CompositionArea({
       {
         ArrowUp: onEditLastMessageShortcut,
         '$mod+U': onAttachFileShortcut,
+        '$mod+A': onAttachFileShortcut,
         '$mod+Shift+K': onToggleLargeShortcut,
       },
       {
