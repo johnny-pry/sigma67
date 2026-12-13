@@ -153,7 +153,6 @@ function ReactPicker({
             onClick={() => onPick(i)}
           >
             <span className="SigmaReact__emoji">{e}</span>
-            <span className="SigmaReact__num">{i + 1}</span>
           </button>
         ))}
         <FunEmojiPicker
@@ -168,7 +167,6 @@ function ReactPicker({
             onClick={() => onPick(emoji.length)}
           >
             <span className="SigmaReact__emoji">+</span>
-            <span className="SigmaReact__num">more</span>
           </button>
         </FunEmojiPicker>
       </div>
@@ -1205,7 +1203,7 @@ export function SigmaShell({
       }
 
       // ---- emoji picker: ← → or 1-9 move, Enter picks, Esc / Space close.
-      // The last slot is "+": Enter opens the full emoji list.
+      // The last slot is "+": Enter on it, or the + key, opens the full emoji list.
       if (reactFor) {
         if (reactFor.more) {
           return; // the full emoji list handles its own keys
@@ -1226,6 +1224,8 @@ export function SigmaShell({
             onReact(reactFor.id, reactFor.index);
             setReactFor(null);
           }
+        } else if (ev.key === '+') {
+          setReactFor({ ...reactFor, more: true });
         } else if (ev.key === ' ') {
           setReactFor(null);
         } else if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= reactionEmoji.length) {
