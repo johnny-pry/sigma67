@@ -1179,7 +1179,7 @@ export function SigmaShell({
         return;
       }
 
-      // ---- emoji picker: ← → or 1-9 choose, Enter / Space picks, Esc closes
+      // ---- emoji picker: ← → or 1-9 move, Enter picks, Esc / Space close
       if (reactFor) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1190,12 +1190,14 @@ export function SigmaShell({
           setReactFor({ ...reactFor, index: (reactFor.index + 1) % n });
         } else if (ev.key === 'ArrowLeft') {
           setReactFor({ ...reactFor, index: (reactFor.index + n - 1) % n });
-        } else if (ev.key === 'Enter' || ev.key === ' ') {
+        } else if (ev.key === 'Enter') {
           onReact(reactFor.id, reactFor.index);
           setReactFor(null);
-        } else if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= n) {
-          onReact(reactFor.id, Number(ev.key) - 1);
+        } else if (ev.key === ' ') {
           setReactFor(null);
+        } else if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= n) {
+          // numbers only move the highlight; Enter picks
+          setReactFor({ ...reactFor, index: Number(ev.key) - 1 });
         }
         return;
       }
