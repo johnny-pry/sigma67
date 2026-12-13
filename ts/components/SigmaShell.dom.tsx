@@ -1528,6 +1528,12 @@ export function SigmaShell({
             el?.querySelector<HTMLElement>(
               '.module-image, .module-image__image, .module-message__img-attachment'
             );
+          const link =
+            el?.querySelector<HTMLElement>('.module-message__link-preview') ??
+            el?.querySelector<HTMLElement>(
+              '.module-message__text a[href], .module-message__text a.MessageTextRenderer__formatting--link'
+            ) ??
+            null;
           const viewOnceReady = el?.querySelector(
             '.module-message__tap-to-view__icon--ready'
           );
@@ -1537,6 +1543,9 @@ export function SigmaShell({
           } else if (viewOnceReady && selectedMessageId && !ev.shiftKey) {
             // View-once photo / video: opens once, then it is gone.
             onViewOnce(selectedMessageId);
+          } else if (link && !media && !ev.shiftKey) {
+            // Enter opens the link (preview card first, else the first link in the text)
+            link.click();
           } else if (media && !ev.shiftKey) {
             // Enter opens the picture; Shift+Enter opens the action list instead
             media.click();
