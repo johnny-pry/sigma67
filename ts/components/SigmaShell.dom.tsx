@@ -1891,10 +1891,14 @@ export function SigmaShell({
           emoji={reactionEmoji}
           own={getOwnReaction(reactFor.id)}
           more={Boolean(reactFor.more)}
-          onMoreChange={more => setReactFor({ ...reactFor, more })}
+          // functional update: closing the list right after a pick must not
+          // bring the quick row back
+          onMoreChange={more =>
+            setReactFor(cur => (cur ? { ...cur, more } : cur))
+          }
           onPick={i => {
             if (i >= reactionEmoji.length) {
-              setReactFor({ ...reactFor, more: true });
+              setReactFor(cur => (cur ? { ...cur, more: true } : cur));
               return;
             }
             onReact(reactFor.id, i);
