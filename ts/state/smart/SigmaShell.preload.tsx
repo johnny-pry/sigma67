@@ -35,6 +35,8 @@ import { PanelType } from '../../types/Panels.std.ts';
 import type { Location } from '../../types/Nav.std.ts';
 import { DataReader } from '../../sql/Client.dom.ts';
 import { useGlobalModalActions } from '../ducks/globalModals.preload.ts';
+import { useAudioRecorderActions } from '../ducks/audioRecorder.preload.ts';
+import { MuteExpiration } from '@signalapp/types';
 import { ForwardMessagesModalType } from '../../components/ForwardMessagesModal.dom.tsx';
 import type {
   SigmaPreviewMessage,
@@ -71,8 +73,10 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     onConversationClosed,
     onConversationOpened,
     scrollToMessage,
+    setMuteExpiration,
     showConversation,
   } = useConversationsActions();
+  const { startRecording } = useAudioRecorderActions();
   const { updateChatFolderStateOnTargetConversationChanged } =
     useChatFolderActions();
   const { saveDraftRecordingIfNeeded, setQuoteByMessageId } =
@@ -299,6 +303,23 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     [selectedConversationId, setQuoteByMessageId]
   );
 
+  const onVoice = useCallback(
+    (conversationId: string) => {
+      void startRecording(conversationId);
+    },
+    [startRecording]
+  );
+
+  const onMute = useCallback(
+    (conversationId: string, mute: boolean) => {
+      setMuteExpiration(
+        conversationId,
+        mute ? MuteExpiration.ALWAYS : MuteExpiration.UNMUTED
+      );
+    },
+    [setMuteExpiration]
+  );
+
   const onClearQuote = useCallback(() => {
     if (selectedConversationId) {
       void setQuoteByMessageId(selectedConversationId, undefined);
@@ -368,6 +389,8 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       profileOpen={profileOpen}
       onReply={onReply}
       onClearQuote={onClearQuote}
+      onVoice={onVoice}
+      onMute={onMute}
       onForward={onForward}
       onDelete={onDelete}
       loadPreview={loadPreview}

@@ -73,6 +73,35 @@ export type SigmaPreviewMessage = Readonly<{
   text: string;
 }>;
 
+const COMMANDS = [
+  { name: 'call', desc: 'Voice call' },
+  { name: 'video', desc: 'Video call' },
+  { name: 'voice', desc: 'Record a voice message' },
+  { name: 'profile', desc: 'Open this profile' },
+  { name: 'attach', desc: 'Attach a file' },
+  { name: 'mute', desc: 'Mute this chat' },
+  { name: 'unmute', desc: 'Unmute this chat' },
+  { name: 'note', desc: 'Open Note to self' },
+  { name: 'close', desc: 'Close this chat' },
+] as const;
+type CommandName = (typeof COMMANDS)[number]['name'];
+
+function composerEditor(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    '.SigmaShell__conversation .ql-editor'
+  );
+}
+
+function clearComposer(): void {
+  const ed = composerEditor();
+  if (!ed) {
+    return;
+  }
+  ed.focus();
+  document.execCommand('selectAll');
+  document.execCommand('delete');
+}
+
 const ACTIONS = [
   { key: 'r', label: 'eply', first: 'R' },
   { key: 'c', label: 'opy', first: 'C' },
@@ -200,6 +229,8 @@ export type SigmaShellProps = Readonly<{
   profileOpen: boolean;
   onReply: (messageId: string) => void;
   onClearQuote: () => void;
+  onVoice: (conversationId: string) => void;
+  onMute: (conversationId: string, mute: boolean) => void;
   onForward: (messageId: string) => void;
   onDelete: (messageId: string) => void;
   loadPreview: (conversationId: string) => Promise<ReadonlyArray<SigmaPreviewMessage>>;
@@ -326,6 +357,8 @@ export function SigmaShell({
   profileOpen,
   onReply,
   onClearQuote,
+  onVoice,
+  onMute,
   onForward,
   onDelete,
   loadPreview,
@@ -478,6 +511,80 @@ export function SigmaShell({
       setZone('chat');
     },
     [onOpenConversation]
+  );
+
+  // ---- slash commands typed in the composer
+  const [slash, setSlash] = useState<string | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [slashPos, setSlashPos] = useState({ left: 0, bottom: 0 });
+  const matches = slash == null
+    ? []
+    : COMMANDS.filter(c => c.name.startsWith(slash.toLowerCase()));
+
+  useEffect(() => {
+    function onInput(ev: Event) {
+      const t = ev.target;
+      if (!(t instanceof HTMLElement) || !t.closest('.SigmaShell__conversation .ql-editor')) {
+        return;
+      }
+      const m = /^\/([a-z]*)$/i.exec((t.textContent ?? '').trim());
+      if (m) {
+        const r = t.getBoundingClientRect();
+        setSlashPos({
+          left: r.left,
+          bottom: Math.max(8, window.innerHeight - r.top + 8),
+        });
+        setSlash(m[1] ?? '');
+        setSlashIndex(0);
+      } else {
+        setSlash(null);
+      }
+    }
+    document.addEventListener('input', onInput, true);
+    return () => document.removeEventListener('input', onInput, true);
+  }, []);
+
+  useEffect(() => {
+    setSlash(null);
+  }, [selectedConversationId]);
+
+  const runCommand = useCallback(
+    (name: CommandName) => {
+      clearComposer();
+      setSlash(null);
+      const id = selectedConversationId;
+      if (name === 'note') {
+        const me = conversations.find(c => c.isMe);
+        if (me) {
+          onSelectSection('chats');
+          open(me.id);
+        }
+        return;
+      }
+      if (!id) {
+        return;
+      }
+      if (name === 'call') {
+        onCall(id, false);
+      } else if (name === 'video') {
+        onCall(id, true);
+      } else if (name === 'voice') {
+        onVoice(id);
+      } else if (name === 'profile') {
+        onOpenProfile(id);
+      } else if (name === 'attach') {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'u', ctrlKey: true, bubbles: true })
+        );
+      } else if (name === 'mute') {
+        onMute(id, true);
+      } else if (name === 'unmute') {
+        onMute(id, false);
+      } else if (name === 'close') {
+        leaveChat();
+      }
+    },
+    [selectedConversationId, conversations, onSelectSection, open, onCall, onVoice, onOpenProfile, onMute, leaveChat]
   );
 
   useEffect(() => {
@@ -644,6 +751,36 @@ export function SigmaShell({
         if (modalOpen) {
           return;
         }
+        if (slash != null && matches.length > 0) {
+          const consume = () => {
+            ev.preventDefault();
+            ev.stopPropagation();
+          };
+          if (ev.key === 'ArrowDown') {
+            consume();
+            setSlashIndex(Math.min(slashIndex + 1, matches.length - 1));
+            return;
+          }
+          if (ev.key === 'ArrowUp') {
+            consume();
+            setSlashIndex(Math.max(slashIndex - 1, 0));
+            return;
+          }
+          if (ev.key === 'Enter' || ev.key === 'Tab') {
+            consume();
+            const c = matches[Math.min(slashIndex, matches.length - 1)];
+            if (c) {
+              runCommand(c.name);
+            }
+            return;
+          }
+          if (ev.key === 'Escape') {
+            consume();
+            clearComposer();
+            setSlash(null);
+            return;
+          }
+        }
         if (ev.key === 'Escape') {
           ev.preventDefault();
           ev.stopPropagation();
@@ -806,6 +943,10 @@ export function SigmaShell({
     runAction,
     onClearQuote,
     setHighlight,
+    slash,
+    slashIndex,
+    matches,
+    runCommand,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -953,6 +1094,26 @@ export function SigmaShell({
         })}
       </div>
       <div className="SigmaShell__chat">{right}</div>
+      {slash != null && matches.length > 0 && zone === 'chat' ? (
+        <div
+          className="SigmaShell__menu SigmaShell__cmds"
+          style={{ left: slashPos.left, bottom: slashPos.bottom, top: 'auto' }}
+        >
+          {matches.map((c, i) => (
+            <div
+              key={c.name}
+              className={`SigmaShell__menu-row ${
+                i === Math.min(slashIndex, matches.length - 1)
+                  ? 'SigmaShell__menu-row--focus'
+                  : ''
+              }`}
+            >
+              <span className="SigmaShell__cmd-name">/{c.name}</span>
+              <span className="SigmaShell__cmd-desc">{c.desc}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {menuIndex != null ? (
         <div
           className="SigmaShell__menu"

@@ -11,7 +11,7 @@ import {
 } from 'react';
 import lodash from 'lodash';
 import classNames from 'classnames';
-import type { MutableRefObject, ReactNode, JSX, CSSProperties } from 'react';
+import type { MutableRefObject, ReactNode, JSX } from 'react';
 import type { RowType } from '@signalapp/sqlcipher';
 import type { BackupLevel } from '@signalapp/libsignal-client/zkgroup.js';
 import { ChatColorPicker } from './ChatColorPicker.dom.tsx';
@@ -24,7 +24,6 @@ import {
   RESTORE_ACCOUNT_URL,
   SEALED_SENDER_URL,
 } from '../types/support.std.ts';
-import { getBubbleColorBackground } from '../util/getCustomColorStyle.std.ts';
 import {
   DEFAULT_DURATIONS_IN_SECONDS,
   DEFAULT_DURATIONS_SET,
@@ -66,7 +65,6 @@ import type { AnyToast } from '../types/Toast.std.ts';
 import { ToastType } from '../types/Toast.std.ts';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import type { ChatStyle } from '../types/ChatStyle.std.ts';
-import { DEFAULT_BUBBLE_COLOR } from '../types/ChatStyle.std.ts';
 import type {
   LocalizerType,
   SentMediaQualityType,
@@ -1196,29 +1194,6 @@ export function Preferences({
             ]}
           />
           <SigmaCornersSelect />
-          <AxoClickableItem.Root
-            symbol="palette"
-            label={i18n('icu:showChatColorEditor')}
-            arrow="next"
-            onClick={() => {
-              setSettingsLocation({ page: SettingsPage.ChatColor });
-            }}
-            accessory={
-              <div
-                className="ConversationDetails__chat-color"
-                style={
-                  {
-                    '--ConversationDetails__chat-color-bg':
-                      getBubbleColorBackground(
-                        defaultBubbleColor,
-                        DEFAULT_BUBBLE_COLOR,
-                        customChatColors
-                      ),
-                  } as CSSProperties
-                }
-              />
-            }
-          />
           <AxoSelectItem.Root
             symbol="zoom-in"
             label={i18n('icu:Preferences--zoom')}

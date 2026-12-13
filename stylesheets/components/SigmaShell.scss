@@ -541,3 +541,17 @@
 :root.sigma-square.sigma-square.sigma-square *::after {
   border-radius: 0 !important;
 }
+
+// Slash-command popup above the composer.
+.SigmaShell__cmds {
+  width: 340px;
+  bottom: auto;
+}
+.SigmaShell__cmd-name {
+  width: 90px;
+  font-weight: 700;
+}
+.SigmaShell__cmd-desc {
+  opacity: 0.8;
+  font-size: 12px;
+}
