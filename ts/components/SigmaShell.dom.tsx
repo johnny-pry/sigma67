@@ -177,6 +177,28 @@ function ReactPicker({
   );
 }
 
+// ---- the full emoji list (Signal's panel): focus the first emoji, not the search
+function emojiSearchInput(): HTMLInputElement | null {
+  const grid = document.querySelector('.FunGrid__Container');
+  const scope =
+    grid?.closest('[data-radix-popper-content-wrapper], [role="dialog"]') ??
+    grid?.parentElement?.parentElement ??
+    null;
+  return scope?.querySelector('input') ?? null;
+}
+
+function focusFirstEmoji(): void {
+  const cell = document.querySelector<HTMLElement>(
+    '.FunGrid__Cell button, .FunGrid__Cell [tabindex]'
+  );
+  const input = emojiSearchInput();
+  if (cell && (input == null || input.value === '')) {
+    cell.focus();
+  } else if (cell && input?.value !== '' && document.activeElement !== input) {
+    cell.focus();
+  }
+}
+
 function messageEls(): Array<HTMLElement> {
   return Array.from(
     document.querySelectorAll<HTMLElement>('.SigmaShell__conversation [data-message-id]')
@@ -681,6 +703,23 @@ export function SigmaShell({
       el.scrollIntoView({ block: 'nearest' });
     }
   }, [zone, selectedMessageId, menuIndex]);
+
+  const reactMore = Boolean(reactFor?.more);
+  useEffect(() => {
+    if (!reactMore) {
+      return;
+    }
+    // Signal focuses its search box a moment after opening; move to the first emoji.
+    const timers = [80, 200, 400, 700].map(ms =>
+      setTimeout(() => {
+        const input = emojiSearchInput();
+        if (input && input.value === '') {
+          focusFirstEmoji();
+        }
+      }, ms)
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [reactMore]);
 
   const leaveChat = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -1210,7 +1249,25 @@ export function SigmaShell({
       // The last slot is "+": Enter on it, or the + key, opens the full emoji list.
       if (reactFor) {
         if (reactFor.more) {
-          return; // the full emoji list handles its own keys
+          // Signal's panel handles arrows / Enter / Esc. We only add: typing
+          // jumps to the search bar, and ↓ / Enter in it goes back to the emojis.
+          const t = ev.target;
+          const inInput = t instanceof HTMLInputElement;
+          if (
+            !inInput &&
+            ev.key.length === 1 &&
+            ev.key !== ' ' &&
+            !ev.ctrlKey &&
+            !ev.metaKey &&
+            !ev.altKey
+          ) {
+            emojiSearchInput()?.focus(); // the character is then typed there
+          } else if (inInput && (ev.key === 'ArrowDown' || ev.key === 'Enter')) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            focusFirstEmoji();
+          }
+          return;
         }
         ev.preventDefault();
         ev.stopPropagation();
