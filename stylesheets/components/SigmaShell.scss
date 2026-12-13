@@ -415,3 +415,114 @@
     }
   }
 }
+
+// Sigma palette: remap Signal's own color variables (Axo) onto Tokyo Night, so
+// every page and dialog (Settings, Profile, menus, modals) follows the theme.
+// Unlayered :root beats Signal's layered @theme defaults.
+:root {
+  color-scheme: dark;
+
+  --axo-color-surface-primary: #1a1b26;
+  --axo-color-surface-secondary: #16161e;
+  --axo-color-surface-tertiary: #1f2335;
+  --axo-color-surface-quaternary: #292e42;
+  --axo-color-surface-card: #1f2335;
+  --axo-color-surface-message-incoming: #24283b;
+  --axo-color-surface-message-outgoing: #2f3d6b;
+
+  --axo-color-material-primary: #1a1b26;
+  --axo-color-material-secondary: #16161e;
+  --axo-color-material-tertiary: #1f2335;
+  --axo-color-material-tertiary-pressed: #24283b;
+  --axo-color-material-quaternary: #292e42;
+  --axo-color-material-quaternary-pressed: #2f3350;
+  --axo-color-material-dim-primary: #3b4261;
+  --axo-color-material-dim-secondary: #2f3350;
+  --axo-color-material-dialog: #16161e;
+  --axo-color-material-warning: #3d3a2a;
+
+  --axo-color-label-primary: #c0caf5;
+  --axo-color-label-secondary: #9aa5ce;
+  --axo-color-label-placeholder: #565f89;
+  --axo-color-label-disabled: #414868;
+  --axo-color-label-accent: #7aa2f7;
+  --axo-color-label-affirmative: #9ece6a;
+  --axo-color-label-warning: #e0af68;
+  --axo-color-label-safety: #ff9e64;
+  --axo-color-label-destructive: #f7768e;
+  --axo-color-label-primary-inverted: #1a1b26;
+  --axo-color-label-secondary-inverted: #292e42;
+
+  --axo-color-fill-primary: rgba(169, 177, 214, 0.08);
+  --axo-color-fill-primary-pressed: rgba(169, 177, 214, 0.12);
+  --axo-color-fill-secondary: rgba(169, 177, 214, 0.14);
+  --axo-color-fill-secondary-pressed: rgba(169, 177, 214, 0.18);
+  --axo-color-fill-tertiary: rgba(169, 177, 214, 0.22);
+  --axo-color-fill-tertiary-pressed: rgba(169, 177, 214, 0.26);
+  --axo-color-fill-control: rgba(169, 177, 214, 0.08);
+  --axo-color-fill-control-pressed: rgba(169, 177, 214, 0.12);
+  --axo-color-fill-inverted: #c0caf5;
+  --axo-color-fill-inverted-pressed: #a9b1d6;
+  --axo-color-fill-overlay: rgba(10, 10, 16, 0.72);
+
+  --axo-color-fill-accent: #7aa2f7;
+  --axo-color-fill-accent-pressed: #6a92e7;
+  --axo-color-fill-accent-bright: #7aa2f7;
+  --axo-color-fill-accent-bright-pressed: #6a92e7;
+  --axo-color-fill-accent-tint: rgba(122, 162, 247, 0.16);
+  --axo-color-fill-accent-tint-pressed: rgba(122, 162, 247, 0.22);
+  --axo-color-fill-affirmative: #9ece6a;
+  --axo-color-fill-affirmative-pressed: #8ebe5a;
+  --axo-color-fill-affirmative-tint: rgba(158, 206, 106, 0.16);
+  --axo-color-fill-destructive: #f7768e;
+  --axo-color-fill-destructive-pressed: #e7667e;
+  --axo-color-fill-destructive-tint: rgba(247, 118, 142, 0.16);
+  --axo-color-fill-destructive-tint-pressed: rgba(247, 118, 142, 0.22);
+
+  --axo-color-border-primary: #292e42;
+  --axo-color-border-secondary: #292e42;
+  --axo-color-border-tertiary: #1f2335;
+  --axo-color-border-selected: #7aa2f7;
+  --axo-color-border-focused-inner: #7aa2f7;
+  --axo-color-border-focused-outer: rgba(122, 162, 247, 0.4);
+
+  --axo-color-legacy-conversation-header-bg: #1a1b26;
+  --axo-color-legacy-signal-conversation-bg: #1a1b26;
+}
+
+// Settings / Profile pages: flat, square, monospace like the rest.
+.SigmaShell__embed {
+  &,
+  * {
+    border-radius: 0 !important;
+  }
+
+  .Preferences,
+  .Preferences__page,
+  .Preferences__settings-pane,
+  .Preferences__content {
+    background: #1a1b26 !important;
+  }
+
+  .Preferences__title,
+  h1,
+  h2 {
+    color: #c0caf5;
+    font-weight: 700;
+  }
+
+  .Preferences__settings-row {
+    border-color: #292e42 !important;
+  }
+
+  button,
+  [role='switch'],
+  select,
+  input {
+    font-family: inherit;
+  }
+
+  *:not([class*='symbol']):not([class*='Symbol']):not([class*='icon']):not([class*='Icon']):not(svg):not(path) {
+    font-family: inherit;
+  }
+}
