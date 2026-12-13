@@ -469,6 +469,7 @@ export namespace AxoTooltip {
                 tooltipRepeatsTriggerAccessibleName ? true : undefined
               }
               className={tw(
+                'sigma-tooltip',
                 'group flex items-baseline justify-center gap-2 overflow-hidden',
                 'px-2.5 py-1.5 type-body-small',
                 'legacy-z-index-tooltip',

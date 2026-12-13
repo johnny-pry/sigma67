@@ -872,3 +872,9 @@ html.sigma-square .axo-symbol-glyph[data-axo-symbol-glyph='\E0EB']::before {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Crect x='9' y='9' width='11' height='11'/%3E%3Cpath d='M15 9V4H4v11h5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Crect x='9' y='9' width='11' height='11'/%3E%3Cpath d='M15 9V4H4v11h5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+// Tooltips use the same monospace font as the rest of Sigma67.
+.sigma-tooltip,
+.sigma-tooltip * {
+  font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
+}
