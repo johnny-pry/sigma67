@@ -1,3 +1,5 @@
+<p align="center"><img src="resources/sigma-icon.svg" width="96" alt="Sigma67"></p>
+
 # Sigma67
 
 A private, keyboard-first fork of [Signal Desktop](https://github.com/signalapp/Signal-Desktop)
