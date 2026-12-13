@@ -11,6 +11,10 @@ import { SmartConversationView } from './ConversationView.preload.tsx';
 import type { SmartNavTabsProps } from './NavTabs.preload.tsx';
 import { getIntl, getUserConversationId } from '../selectors/user.std.ts';
 import {
+  getActiveCallState,
+  getRingingCall,
+} from '../selectors/calling.std.ts';
+import {
   getSearchResults,
   getMessageSearchResultSelector,
 } from '../selectors/search.preload.ts';
@@ -75,8 +79,19 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
   const { changeLocation } = useNavActions();
   const getConversation = useSelector(getConversationSelector);
   const callHistoryEdition = useSelector(getCallHistoryEdition);
-  const { onOutgoingAudioCallInConversation, onOutgoingVideoCallInConversation } =
-    useCallingActions();
+  const {
+    onOutgoingAudioCallInConversation,
+    onOutgoingVideoCallInConversation,
+    acceptCall,
+    declineCall,
+    hangUpActiveCall,
+    setLocalAudio,
+    setLocalVideo,
+    toggleSettings,
+    toggleParticipants,
+  } = useCallingActions();
+  const ringingCall = useSelector(getRingingCall);
+  const activeCallState = useSelector(getActiveCallState);
   const { markCallsTabViewed } = useCallHistoryActions();
   const [calls, setCalls] = useState<ReadonlyArray<SigmaCall>>([]);
   const {
@@ -351,6 +366,52 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     [setMuteExpiration]
   );
 
+  // ---- keyboard control of calls (works over every section)
+  const call = ringingCall
+    ? {
+        ringing: true,
+        video:
+          'isVideoCall' in ringingCall ? Boolean(ringingCall.isVideoCall) : true,
+      }
+    : activeCallState
+      ? { ringing: false, video: activeCallState.hasLocalVideo }
+      : null;
+
+  const onAcceptCall = useCallback(
+    (asVideoCall: boolean) => {
+      if (ringingCall) {
+        void acceptCall({
+          conversationId: ringingCall.conversationId,
+          asVideoCall,
+        });
+      }
+    },
+    [ringingCall, acceptCall]
+  );
+  const onCutCall = useCallback(() => {
+    if (ringingCall) {
+      declineCall({ conversationId: ringingCall.conversationId });
+    } else if (activeCallState) {
+      void hangUpActiveCall('Ended with keyboard');
+    }
+  }, [ringingCall, activeCallState, declineCall, hangUpActiveCall]);
+  const onToggleMute = useCallback(() => {
+    setLocalAudio();
+  }, [setLocalAudio]);
+  const onToggleCamera = useCallback(() => {
+    if (activeCallState) {
+      void setLocalVideo({ enabled: !activeCallState.hasLocalVideo });
+    }
+  }, [activeCallState, setLocalVideo]);
+  const onToggleCallSettings = useCallback(() => {
+    if (activeCallState) {
+      toggleSettings(!activeCallState.settingsDialogOpen);
+    }
+  }, [activeCallState, toggleSettings]);
+  const onToggleParticipants = useCallback(() => {
+    toggleParticipants();
+  }, [toggleParticipants]);
+
   const onCancelRecording = useCallback(() => {
     if (isRecording) {
       void cancelRecording();
@@ -506,6 +567,13 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       onReply={onReply}
       onClearQuote={onClearQuote}
       onVoice={onVoice}
+      call={call}
+      onAcceptCall={onAcceptCall}
+      onCutCall={onCutCall}
+      onToggleMute={onToggleMute}
+      onToggleCamera={onToggleCamera}
+      onToggleCallSettings={onToggleCallSettings}
+      onToggleParticipants={onToggleParticipants}
       ourConversationId={ourConversationId}
       isRecording={isRecording}
       hasVoiceDraft={hasVoiceDraft}

@@ -235,6 +235,13 @@ export type SigmaShellProps = Readonly<{
   onReply: (messageId: string) => void;
   onClearQuote: () => void;
   onVoice: (conversationId: string) => void;
+  call: { ringing: boolean; video: boolean } | null;
+  onAcceptCall: (asVideoCall: boolean) => void;
+  onCutCall: () => void;
+  onToggleMute: () => void;
+  onToggleCamera: () => void;
+  onToggleCallSettings: () => void;
+  onToggleParticipants: () => void;
   ourConversationId?: string;
   isRecording: boolean;
   hasVoiceDraft: boolean;
@@ -380,6 +387,13 @@ export function SigmaShell({
   onReply,
   onClearQuote,
   onVoice,
+  call,
+  onAcceptCall,
+  onCutCall,
+  onToggleMute,
+  onToggleCamera,
+  onToggleCallSettings,
+  onToggleParticipants,
   ourConversationId,
   isRecording,
   hasVoiceDraft,
@@ -857,6 +871,45 @@ export function SigmaShell({
           save.click();
         }
         return;
+      }
+
+      // Full screen, from anywhere.
+      if (ev.ctrlKey && ev.shiftKey && !ev.altKey && (ev.key === 'F' || ev.key === 'f')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (document.fullscreenElement) {
+          void document.exitFullscreen();
+        } else {
+          void document.documentElement.requestFullscreen();
+        }
+        return;
+      }
+
+      // Call control: Ctrl+T take, Ctrl+X cut, Ctrl+M mute, Ctrl+E camera,
+      // Ctrl+S call settings, Ctrl+P participants. Works in every section.
+      if (call && ev.ctrlKey && !ev.altKey) {
+        const k = ev.key.toLowerCase();
+        let handled = true;
+        if (k === 't' && call.ringing) {
+          onAcceptCall(ev.shiftKey ? false : call.video);
+        } else if (k === 'x' && !ev.shiftKey) {
+          onCutCall();
+        } else if (!call.ringing && !ev.shiftKey && k === 'm') {
+          onToggleMute();
+        } else if (!call.ringing && !ev.shiftKey && k === 'e') {
+          onToggleCamera();
+        } else if (!call.ringing && !ev.shiftKey && k === 's') {
+          onToggleCallSettings();
+        } else if (!call.ringing && !ev.shiftKey && k === 'p') {
+          onToggleParticipants();
+        } else {
+          handled = false;
+        }
+        if (handled) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
       }
 
       // Ctrl shortcuts work everywhere, even while typing.
@@ -1381,6 +1434,13 @@ export function SigmaShell({
     ourConversationId,
     shownCalls,
     chatTargets,
+    call,
+    onAcceptCall,
+    onCutCall,
+    onToggleMute,
+    onToggleCamera,
+    onToggleCallSettings,
+    onToggleParticipants,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
