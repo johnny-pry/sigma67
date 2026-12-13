@@ -31,9 +31,11 @@ import {
   getAllConversationsUnreadStats,
   getConversationSelector,
   getLeftPaneLists,
+  getPinnedMessagesMessageIds,
   getTargetedMessage,
   getTargetedMessageSource,
 } from '../selectors/conversations.dom.ts';
+import { canPinMessage } from '../selectors/message.preload.ts';
 import {
   getSelectedConversationId,
   getSelectedLocation,
@@ -103,6 +105,7 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     scrollToMessage,
     setMuteExpiration,
     showConversation,
+    onPinnedMessageRemove,
   } = useConversationsActions();
   const { startRecording, cancelRecording } = useAudioRecorderActions();
   const { showLightboxForViewOnceMedia } = useLightboxActions();
@@ -147,7 +150,9 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     toggleForwardMessagesModal,
     toggleDeleteMessagesModal,
     toggleEditNicknameAndNoteModal,
+    showPinMessageDialog,
   } = useGlobalModalActions();
+  const pinnedIds = useSelector(getPinnedMessagesMessageIds);
 
   useEffect(() => {
     let cancelled = false;
@@ -448,6 +453,32 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     [messagesLookup, ourConversationId]
   );
 
+  // 'pin' / 'unpin' when the message can be pinned, else null
+  const getPinState = useCallback(
+    (messageId: string): 'pin' | 'unpin' | null => {
+      const msg = messagesLookup[messageId];
+      const conv = msg ? getConversation(msg.conversationId) : undefined;
+      if (!msg || !conv || !canPinMessage(conv, msg)) {
+        return null;
+      }
+      return pinnedIds.includes(messageId) ? 'unpin' : 'pin';
+    },
+    [messagesLookup, getConversation, pinnedIds]
+  );
+  const onPin = useCallback(
+    (messageId: string) => {
+      if (pinnedIds.includes(messageId)) {
+        void onPinnedMessageRemove(messageId);
+      } else {
+        void showPinMessageDialog(
+          messageId,
+          Boolean(messagesLookup[messageId]?.expireTimer)
+        );
+      }
+    },
+    [pinnedIds, onPinnedMessageRemove, showPinMessageDialog, messagesLookup]
+  );
+
   const onReact = useCallback(
     (messageId: string, index: number) => {
       const emoji = reactionEmoji[index];
@@ -632,6 +663,8 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       onReact={onReact}
       onReactWith={onReactWith}
       onViewOnce={onViewOnce}
+      getPinState={getPinState}
+      onPin={onPin}
       call={call}
       onAcceptCall={onAcceptCall}
       onCutCall={onCutCall}

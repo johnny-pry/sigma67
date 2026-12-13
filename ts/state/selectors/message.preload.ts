@@ -2870,7 +2870,7 @@ export function canPinMessages(conversation: ConversationType): boolean {
   );
 }
 
-function canPinMessage(
+export function canPinMessage(
   conversation: ConversationType,
   message: ReadonlyMessageAttributesType
 ): boolean {

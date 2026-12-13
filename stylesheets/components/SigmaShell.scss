@@ -879,3 +879,51 @@ html.sigma-square .axo-symbol-glyph[data-axo-symbol-glyph='\E0EB']::before {
 .sigma-tooltip *:not(.axo-symbol-glyph) {
   font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
 }
+
+
+// Signal's own dropdown / context menus (the "..." button, right click, selects)
+// follow the Sigma theme: square, flat, monospace, orange highlight.
+.axo-menu-content,
+.axo-select-content {
+  background: var(--sg-panel) !important;
+  border: 1px solid var(--sg-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
+}
+
+.axo-menu-content *:not(.axo-symbol-glyph):not(svg):not(path),
+.axo-select-content *:not(.axo-symbol-glyph):not(svg):not(path) {
+  font-family: inherit;
+}
+
+.axo-menu-item,
+.axo-select-item {
+  border-radius: 0 !important;
+  color: var(--sg-fg) !important;
+  font-size: 13px;
+
+  &[data-highlighted],
+  &:hover {
+    background: var(--sg-sel) !important;
+    color: var(--sg-accent) !important;
+    outline: none !important;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--sg-accent) !important;
+    box-shadow: none !important;
+  }
+}
+
+.axo-menu-item-destructive {
+  color: var(--sg-accent) !important;
+}
+
+// the message hover buttons (react / reply / "...") in the timeline
+.module-message__buttons__menu,
+.module-message__buttons__react,
+.module-message__buttons__reply {
+  border-radius: 0 !important;
+}

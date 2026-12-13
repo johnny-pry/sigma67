@@ -111,6 +111,7 @@ const ACTIONS = [
   { key: 'r', label: 'eply', first: 'R', hint: '' },
   { key: 'c', label: 'opy', first: 'C', hint: '' },
   { key: 'f', label: 'orward', first: 'F', hint: '' },
+  { key: 'p', label: 'in', first: 'P', hint: '' },
   { key: ' ', label: 'React', first: '', hint: 'Space' },
   { key: '.', label: 'Info', first: '', hint: '.' },
   { key: 'd', label: 'elete', first: 'D', hint: '' },
@@ -348,6 +349,8 @@ export type SigmaShellProps = Readonly<{
   getOwnReaction: (messageId: string) => string | undefined;
   onReact: (messageId: string, index: number) => void;
   onViewOnce: (messageId: string) => void;
+  getPinState: (messageId: string) => 'pin' | 'unpin' | null;
+  onPin: (messageId: string) => void;
   onReactWith: (messageId: string, emoji: Emoji.Variant) => void;
   call: {
     ringing: boolean;
@@ -512,6 +515,8 @@ export function SigmaShell({
   onReact,
   onReactWith,
   onViewOnce,
+  getPinState,
+  onPin,
   call,
   onAcceptCall,
   onCutCall,
@@ -748,6 +753,8 @@ export function SigmaShell({
     : ACTIONS.filter(
         a =>
           (a.key !== ' ' || messageCanReact(selectedMessageId)) &&
+          (a.key !== 'p' ||
+            (selectedMessageId != null && getPinState(selectedMessageId) != null)) &&
           // view-once messages cannot be copied or forwarded
           !(selectedViewOnce && (a.key === 'f' || a.key === 'c'))
       );
@@ -802,6 +809,8 @@ export function SigmaShell({
         void navigator.clipboard.writeText(text);
       } else if (key === 'f') {
         onForward(messageId);
+      } else if (key === 'p') {
+        onPin(messageId);
       } else if (key === ' ') {
         if (!messageCanReact(messageId)) {
           return;
@@ -816,7 +825,7 @@ export function SigmaShell({
         onDelete(messageId);
       }
     },
-    [onReply, onForward, onDelete, onInfo, getOwnReaction, reactionEmoji]
+    [onReply, onForward, onDelete, onInfo, onPin, getOwnReaction, reactionEmoji]
   );
 
   const open = useCallback(
@@ -1485,6 +1494,25 @@ export function SigmaShell({
           } else {
             pick(idx + 1);
           }
+        } else if (ev.key === 'ArrowRight') {
+          // → opens the action list of the selected message
+          ev.preventDefault();
+          ev.stopPropagation();
+          const el = els[idx];
+          if (el && menuActions.length > 0) {
+            const r = el.getBoundingClientRect();
+            const h = menuActions.length * 34 + 10;
+            const below = r.bottom + 4;
+            const y =
+              below + h <= window.innerHeight - 8
+                ? below
+                : Math.max(8, r.top - h - 4);
+            setMenuPos({
+              x: Math.max(8, Math.min(r.left + 24, window.innerWidth - 220)),
+              y: Math.min(y, window.innerHeight - h - 8),
+            });
+            setMenuIndex(0);
+          }
         } else if (ev.key === 'Enter') {
           ev.preventDefault();
           ev.stopPropagation();
@@ -1502,10 +1530,11 @@ export function SigmaShell({
           if (el && !isRealMessage(el)) {
             // Call events, date rows, ...: Enter expands / collapses them.
             el.querySelector<HTMLElement>('button, [role="button"]')?.click();
-          } else if (viewOnceReady && selectedMessageId) {
+          } else if (viewOnceReady && selectedMessageId && !ev.shiftKey) {
             // View-once photo / video: opens once, then it is gone.
             onViewOnce(selectedMessageId);
-          } else if (media) {
+          } else if (media && !ev.shiftKey) {
+            // Enter opens the picture; Shift+Enter opens the action list instead
             media.click();
           } else if (el) {
             const r = el.getBoundingClientRect();
@@ -2099,8 +2128,16 @@ export function SigmaShell({
                 i === menuIndex ? 'SigmaShell__menu-row--focus' : ''
               }`}
             >
-              {a.first ? <u>{a.first}</u> : null}
-              {a.label}
+              {a.key === 'p' && selectedMessageId && getPinState(selectedMessageId) === 'unpin' ? (
+                <>
+                  Un<u>p</u>in
+                </>
+              ) : (
+                <>
+                  {a.first ? <u>{a.first}</u> : null}
+                  {a.label}
+                </>
+              )}
               {a.hint ? (
                 <span className="SigmaShell__menu-hint">{a.hint}</span>
               ) : null}
