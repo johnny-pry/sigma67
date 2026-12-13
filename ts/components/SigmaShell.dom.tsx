@@ -115,6 +115,44 @@ const ACTIONS = [
 ] as const;
 type ActionKey = (typeof ACTIONS)[number]['key'];
 
+function ReactPicker({
+  messageId,
+  index,
+  emoji,
+  own,
+  onPick,
+}: {
+  messageId: string;
+  index: number;
+  emoji: ReadonlyArray<string>;
+  own: string | undefined;
+  onPick: (i: number) => void;
+}): JSX.Element {
+  const el = document.querySelector<HTMLElement>(
+    `.SigmaShell__conversation [data-message-id="${messageId}"]`
+  );
+  const r = el?.getBoundingClientRect();
+  const left = Math.max(8, Math.min((r?.left ?? 24) + 24, window.innerWidth - 420));
+  const top = Math.max(8, Math.min((r?.bottom ?? 100) + 4, window.innerHeight - 90));
+  return (
+    <div className="SigmaReact" style={{ left, top }}>
+      <div className="SigmaReact__row">
+        {emoji.map((e, i) => (
+          <button
+            key={`${i}-${e}`}
+            type="button"
+            className={`SigmaReact__item ${i === index ? 'SigmaReact__item--focus' : ''} ${e === own ? 'SigmaReact__item--own' : ''}`}
+            onClick={() => onPick(i)}
+          >
+            <span className="SigmaReact__emoji">{e}</span>
+            <span className="SigmaReact__num">{i + 1}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function messageEls(): Array<HTMLElement> {
   return Array.from(
     document.querySelectorAll<HTMLElement>('.SigmaShell__conversation [data-message-id]')
@@ -235,6 +273,9 @@ export type SigmaShellProps = Readonly<{
   onReply: (messageId: string) => void;
   onClearQuote: () => void;
   onVoice: (conversationId: string) => void;
+  reactionEmoji: ReadonlyArray<string>;
+  getOwnReaction: (messageId: string) => string | undefined;
+  onReact: (messageId: string, index: number) => void;
   call: {
     ringing: boolean;
     video: boolean;
@@ -393,6 +434,9 @@ export function SigmaShell({
   onReply,
   onClearQuote,
   onVoice,
+  reactionEmoji,
+  getOwnReaction,
+  onReact,
   call,
   onAcceptCall,
   onCutCall,
@@ -436,6 +480,8 @@ export function SigmaShell({
   const listRef = useRef<HTMLDivElement>(null);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
+  // Emoji reaction picker: which message, and which emoji is highlighted.
+  const [reactFor, setReactFor] = useState<{ id: string; index: number } | null>(null);
   const [menuPos, setMenuPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // ---- search bar (every section) and filtering
@@ -635,19 +681,16 @@ export function SigmaShell({
         onForward(messageId);
       } else if (key === ' ') {
         setSelectedMessageId(messageId);
-        el?.querySelector<HTMLElement>('.module-message__buttons__react')?.click();
-        setTimeout(() => {
-          document
-            .querySelector<HTMLElement>('.module-ReactionPickerPicker button')
-            ?.focus();
-        }, 120);
+        const own = getOwnReaction(messageId);
+        const at = own ? reactionEmoji.indexOf(own) : -1;
+        setReactFor({ id: messageId, index: Math.max(at, 0) });
       } else if (key === '.') {
         onInfo(messageId);
       } else {
         onDelete(messageId);
       }
     },
-    [onReply, onForward, onDelete, onInfo]
+    [onReply, onForward, onDelete, onInfo, getOwnReaction, reactionEmoji]
   );
 
   const open = useCallback(
@@ -1136,22 +1179,23 @@ export function SigmaShell({
         return;
       }
 
-      // ---- emoji picker open on a message: arrows or 1-9 choose
-      const picker = document.querySelector('.module-ReactionPickerPicker');
-      if (picker && zone === 'messages') {
-        const btns = Array.from(
-          picker.querySelectorAll<HTMLElement>('button')
-        );
-        const at = btns.findIndex(b => b === document.activeElement);
-        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
-          ev.preventDefault();
-          ev.stopPropagation();
-          const n = ev.key === 'ArrowRight' ? at + 1 : at - 1;
-          btns[(n + btns.length) % btns.length]?.focus();
-        } else if (/^[1-9]$/.test(ev.key)) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          btns[Number(ev.key) - 1]?.click();
+      // ---- emoji picker: ← → or 1-9 choose, Enter / Space picks, Esc closes
+      if (reactFor) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const n = reactionEmoji.length;
+        if (ev.key === 'Escape') {
+          setReactFor(null);
+        } else if (ev.key === 'ArrowRight') {
+          setReactFor({ ...reactFor, index: (reactFor.index + 1) % n });
+        } else if (ev.key === 'ArrowLeft') {
+          setReactFor({ ...reactFor, index: (reactFor.index + n - 1) % n });
+        } else if (ev.key === 'Enter' || ev.key === ' ') {
+          onReact(reactFor.id, reactFor.index);
+          setReactFor(null);
+        } else if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= n) {
+          onReact(reactFor.id, Number(ev.key) - 1);
+          setReactFor(null);
         }
         return;
       }
@@ -1483,6 +1527,9 @@ export function SigmaShell({
     onToggleCamera,
     onToggleCallSettings,
     onToggleParticipants,
+    reactFor,
+    reactionEmoji,
+    onReact,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -1719,6 +1766,18 @@ export function SigmaShell({
             </div>
           ))}
         </div>
+      ) : null}
+      {reactFor ? (
+        <ReactPicker
+          messageId={reactFor.id}
+          index={reactFor.index}
+          emoji={reactionEmoji}
+          own={getOwnReaction(reactFor.id)}
+          onPick={i => {
+            onReact(reactFor.id, i);
+            setReactFor(null);
+          }}
+        />
       ) : null}
       {menuIndex != null ? (
         <div

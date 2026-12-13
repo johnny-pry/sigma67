@@ -19,6 +19,7 @@ import {
   getMessageSearchResultSelector,
 } from '../selectors/search.preload.ts';
 import { useSearchActions } from '../ducks/search.preload.ts';
+import { getPreferredReactionEmoji } from '../selectors/items.dom.ts';
 import { getComposerStateForConversation } from '../ducks/composer.preload.ts';
 import { RecordingState } from '../../types/AudioRecorder.std.ts';
 import { isVoiceMessage } from '../../util/Attachment.std.ts';
@@ -122,8 +123,16 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
   );
   const { updateChatFolderStateOnTargetConversationChanged } =
     useChatFolderActions();
-  const { saveDraftRecordingIfNeeded, setQuoteByMessageId, onClearAttachments } =
-    useComposerActions();
+  const {
+    saveDraftRecordingIfNeeded,
+    setQuoteByMessageId,
+    onClearAttachments,
+    reactToMessage,
+  } = useComposerActions();
+  const reactionEmoji = useSelector(getPreferredReactionEmoji);
+  const messagesLookup = useSelector(
+    (state: StateType) => state.conversations.messagesLookup
+  );
   const {
     toggleForwardMessagesModal,
     toggleDeleteMessagesModal,
@@ -421,6 +430,28 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     toggleParticipants();
   }, [toggleParticipants]);
 
+  const getOwnReaction = useCallback(
+    (messageId: string): string | undefined =>
+      (messagesLookup[messageId]?.reactions ?? []).find(
+        re => re.fromId === ourConversationId
+      )?.emoji,
+    [messagesLookup, ourConversationId]
+  );
+
+  const onReact = useCallback(
+    (messageId: string, index: number) => {
+      const emoji = reactionEmoji[index];
+      if (!emoji) {
+        return;
+      }
+      void reactToMessage(messageId, {
+        emoji,
+        remove: getOwnReaction(messageId) === emoji,
+      });
+    },
+    [reactionEmoji, reactToMessage, getOwnReaction]
+  );
+
   const onCancelRecording = useCallback(() => {
     if (isRecording) {
       void cancelRecording();
@@ -576,6 +607,9 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       onReply={onReply}
       onClearQuote={onClearQuote}
       onVoice={onVoice}
+      reactionEmoji={reactionEmoji}
+      getOwnReaction={getOwnReaction}
+      onReact={onReact}
       call={call}
       onAcceptCall={onAcceptCall}
       onCutCall={onCutCall}

@@ -803,3 +803,49 @@ html.sigma-call-full .module-calling__container {
   width: 100% !important;
   height: 100vh !important;
 }
+
+// Emoji reaction picker (Space on a message).
+.SigmaReact {
+  position: fixed;
+  z-index: 9000;
+  background: var(--sg-panel);
+  border: 1px solid var(--sg-accent);
+  color: var(--sg-fg);
+  font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
+
+  &__row {
+    display: flex;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 56px;
+    padding: 8px 0 4px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &--focus {
+      background: var(--sg-sel);
+    }
+
+    &--own {
+      box-shadow: inset 0 -2px 0 var(--sg-accent);
+    }
+  }
+
+  &__emoji {
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  &__num {
+    font-size: 11px;
+    color: var(--sg-muted);
+  }
+}
