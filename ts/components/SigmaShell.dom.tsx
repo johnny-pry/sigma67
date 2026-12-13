@@ -143,7 +143,10 @@ function ReactPicker({
   const left = Math.max(8, Math.min((r?.left ?? 24) + 24, window.innerWidth - 420));
   const top = Math.max(8, Math.min((r?.bottom ?? 100) + 4, window.innerHeight - 90));
   return (
-    <div className="SigmaReact" style={{ left, top }}>
+    <div
+      className={`SigmaReact ${more ? 'SigmaReact--more' : ''}`}
+      style={{ left, top }}
+    >
       <div className="SigmaReact__row">
         {emoji.map((e, i) => (
           <button
