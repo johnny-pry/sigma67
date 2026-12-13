@@ -716,20 +716,26 @@ export function SigmaShell({
   }, [section, zone, onMarkCallsViewed]);
 
   useEffect(() => {
-    document
-      .querySelectorAll('[data-sigma-selected]')
-      .forEach(el => el.removeAttribute('data-sigma-selected'));
-    if (zone !== 'messages' || !selectedMessageId) {
-      return;
-    }
-    const el = document.querySelector<HTMLElement>(
-      `.SigmaShell__conversation [data-message-id="${selectedMessageId}"]`
-    );
-    if (el) {
-      el.setAttribute('data-sigma-selected', 'true');
-      el.scrollIntoView({ block: 'nearest' });
-    }
-  }, [zone, selectedMessageId, menuIndex]);
+    const apply = () => {
+      document
+        .querySelectorAll('[data-sigma-selected]')
+        .forEach(el => el.removeAttribute('data-sigma-selected'));
+      if (zone !== 'messages' || !selectedMessageId) {
+        return;
+      }
+      const el = document.querySelector<HTMLElement>(
+        `.SigmaShell__conversation [data-message-id="${selectedMessageId}"]`
+      );
+      if (el) {
+        el.setAttribute('data-sigma-selected', 'true');
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    apply();
+    // the conversation view may re-mount a moment later (after a panel closes)
+    const t = setTimeout(apply, 150);
+    return () => clearTimeout(t);
+  }, [zone, selectedMessageId, menuIndex, profileOpen]);
 
   const selectedEl = selectedMessageId
     ? document.querySelector(
@@ -745,6 +751,15 @@ export function SigmaShell({
           // view-once messages cannot be copied or forwarded
           !(selectedViewOnce && (a.key === 'f' || a.key === 'c'))
       );
+
+  // Signal focuses the composer a moment after a chat opens; remember when the
+  // user moved up into the messages so that late focus does not pull us back.
+  const messagesSince = useRef(0);
+  useEffect(() => {
+    if (zone === 'messages') {
+      messagesSince.current = Date.now();
+    }
+  }, [zone]);
 
   const reactMore = Boolean(reactFor?.more);
   useEffect(() => {
@@ -1316,6 +1331,29 @@ export function SigmaShell({
         return;
       }
 
+      // ---- a panel is open over the chat (message info, contact profile):
+      // ← or Esc closes it and the focus goes back to where it was.
+      if (
+        profileOpen &&
+        selectedConversationId &&
+        !modalOpen &&
+        !typing &&
+        zone !== 'menu' &&
+        zone !== 'list' &&
+        (ev.key === 'ArrowLeft' || ev.key === 'Escape')
+      ) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        onCloseProfile();
+        if (selectedMessageId) {
+          setZone('messages');
+        } else {
+          setZone('chat');
+          setTimeout(focusComposer, 80);
+        }
+        return;
+      }
+
       // ---- emoji picker: ← → or 1-9 move, Enter picks, Esc / Space close.
       // The last slot is "+": Enter on it, or the + key, opens the full emoji list.
       if (reactFor) {
@@ -1424,9 +1462,13 @@ export function SigmaShell({
           ev.preventDefault();
           ev.stopPropagation();
           const el = els[idx];
-          const media = el?.querySelector<HTMLElement>(
-            '.module-image, .module-image__image, .module-message__img-attachment'
-          );
+          const media =
+            el?.querySelector<HTMLElement>(
+              'button.module-image__border-overlay--with-click-handler'
+            ) ??
+            el?.querySelector<HTMLElement>(
+              '.module-image, .module-image__image, .module-message__img-attachment'
+            );
           const viewOnceReady = el?.querySelector(
             '.module-message__tap-to-view__icon--ready'
           );
@@ -1717,6 +1759,7 @@ export function SigmaShell({
     onViewOnce,
     menuActions,
     selectedViewOnce,
+    onCloseProfile,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -1761,7 +1804,44 @@ export function SigmaShell({
           key={selectedConversationId}
           id={`conversation-${selectedConversationId}`}
           className="SigmaShell__conversation"
-          onFocusCapture={() => setZone('chat')}
+          onMouseDownCapture={ev => {
+            // A click on a message selects it the Sigma way (orange border).
+            const t = ev.target as HTMLElement;
+            if (t.closest('.ql-editor, .CompositionArea')) {
+              return;
+            }
+            const id = t
+              .closest('[data-message-id]')
+              ?.getAttribute('data-message-id');
+            if (id) {
+              setSelectedMessageId(id);
+              setZone('messages');
+            }
+          }}
+          onFocusCapture={ev => {
+            const t = ev.target as HTMLElement;
+            const inComposer = t.closest('.ql-editor, .CompositionArea') != null;
+            if (
+              zone === 'messages' &&
+              inComposer &&
+              Date.now() - messagesSince.current < 2000
+            ) {
+              // late automatic focus of the composer: stay on the messages
+              t.blur();
+              return;
+            }
+            const id = inComposer
+              ? null
+              : t.closest('[data-message-id]')?.getAttribute('data-message-id');
+            if (id) {
+              // Signal's own focus ring (grey) is not used: select, then drop focus
+              setSelectedMessageId(id);
+              setZone('messages');
+              requestAnimationFrame(() => t.blur());
+              return;
+            }
+            setZone('chat');
+          }}
         >
           {renderConversationView(selectedConversationId)}
         </div>
