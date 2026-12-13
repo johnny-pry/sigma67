@@ -456,7 +456,9 @@ export function SigmaShell({
         return;
       }
 
-      const typing = isTyping(ev.target);
+      // Before you enter the right-hand page, its fields must not hold the keys.
+      const typing =
+        (zone === 'menu' || zone === 'list') ? false : isTyping(ev.target);
       const modalOpen = document.querySelector('[aria-modal="true"]') != null;
 
       // ---- message action menu
@@ -759,6 +761,11 @@ export function SigmaShell({
         <div
           className="SigmaShell__embed"
           onMouseDownCapture={() => setZone('content')}
+          onFocusCapture={ev => {
+            if (zone === 'list') {
+              (ev.target as HTMLElement).blur();
+            }
+          }}
         >
           {renderSettingsTab()}
         </div>
