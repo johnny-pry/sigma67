@@ -632,12 +632,12 @@ export function SigmaShell({
       out.push(
         { id: 'a-call', group: 'This chat', label: 'Voice call', keys: '/call', run: () => runCommand('call') },
         { id: 'a-video', group: 'This chat', label: 'Video call', keys: '/video', run: () => runCommand('video') },
-        { id: 'a-voice', group: 'This chat', label: 'Record a voice message', keys: '/voice', run: () => runCommand('voice') },
+        { id: 'a-voice', group: 'This chat', label: 'Record a voice message', keys: 'Ctrl+M', run: () => runCommand('voice') },
         { id: 'a-profile', group: 'This chat', label: 'Show or hide profile', keys: 'Ctrl+.', run: () => {
           if (profileOpen) { onCloseProfile(); } else if (selectedConversationId) { onOpenProfile(selectedConversationId); }
         } },
-        { id: 'a-attach', group: 'This chat', label: 'Attach a file', keys: 'Ctrl+U', run: () => runCommand('attach') },
-        { id: 'a-mute', group: 'This chat', label: isMuted ? 'Unmute this chat' : 'Mute this chat', keys: isMuted ? '/unmute' : '/mute', run: () => runCommand(isMuted ? 'unmute' : 'mute') },
+        { id: 'a-attach', group: 'This chat', label: 'Attach a file', keys: 'Ctrl+U / Ctrl+A', run: () => runCommand('attach') },
+        { id: 'a-mute', group: 'This chat', label: isMuted ? 'Unmute this chat' : 'Mute this chat', keys: isMuted ? '/unmute · M in profile' : '/mute · M in profile', run: () => runCommand(isMuted ? 'unmute' : 'mute') },
         { id: 'a-close', group: 'This chat', label: 'Close this chat', keys: '/close', run: () => runCommand('close') }
       );
     }
@@ -756,12 +756,22 @@ export function SigmaShell({
           }
           return;
         }
+        if (ev.key === 'm' || ev.key === 'M') {
+          if (selectedConversationId) {
+            ev.preventDefault();
+            runCommand('voice');
+          }
+          return;
+        }
         if (ev.key === '.') {
           if (selectedConversationId) {
             ev.preventDefault();
             if (profileOpen) {
               onCloseProfile();
+              setTimeout(focusComposer, 50);
             } else {
+              // Take the focus out of the composer so M and B work.
+              (document.activeElement as HTMLElement | null)?.blur();
               onOpenProfile(selectedConversationId);
             }
           }
@@ -776,6 +786,35 @@ export function SigmaShell({
       const typing =
         (zone === 'menu' || zone === 'list') ? false : isTyping(ev.target);
       const modalOpen = document.querySelector('[aria-modal="true"]') != null;
+
+      // ---- profile panel: M mute / unmute, B block / unblock
+      if (
+        profileOpen &&
+        selectedConversationId &&
+        !modalOpen &&
+        !typing &&
+        (ev.key === 'm' || ev.key === 'M' || ev.key === 'b' || ev.key === 'B')
+      ) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.key.toLowerCase() === 'm') {
+          onMute(selectedConversationId, !isMuted);
+        } else {
+          const labels = [
+            i18n('icu:ConversationDetailsActions--block-group'),
+            i18n('icu:ConversationDetailsActions--unblock-group'),
+            i18n('icu:MessageRequests--block'),
+            i18n('icu:MessageRequests--unblock'),
+          ];
+          const row = Array.from(
+            document.querySelectorAll<HTMLElement>(
+              '.SigmaShell__conversation button, .SigmaShell__conversation [role="button"]'
+            )
+          ).find(el => labels.includes((el.textContent ?? '').trim()));
+          row?.click();
+        }
+        return;
+      }
 
       // ---- message action menu
       if (zone === 'messages' && menuIndex != null && selectedMessageId) {
@@ -1067,6 +1106,10 @@ export function SigmaShell({
     matches,
     runCommand,
     palette,
+    profileOpen,
+    isMuted,
+    onMute,
+    i18n,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
