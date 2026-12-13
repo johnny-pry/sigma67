@@ -831,7 +831,6 @@ export function ProfileEditor({
     throw missingCaseError(editState);
   }
 
-  const showBackButton = editState !== ProfileEditorPage.None;
 
   return (
     <>
@@ -898,7 +897,6 @@ export function ProfileEditor({
 
       <AxoPanel.Root>
         <AxoPanel.Header>
-          {showBackButton && <AxoPanel.Back onClick={handleBack} />}
           <AxoPanel.Label>{TITLES_BY_EDIT_STATE[editState]}</AxoPanel.Label>
         </AxoPanel.Header>
         <AxoPanel.Content>{content}</AxoPanel.Content>
