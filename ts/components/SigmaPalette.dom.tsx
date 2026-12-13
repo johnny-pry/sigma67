@@ -64,7 +64,7 @@ export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'Viewing messages', keys: '↑ ↓', desc: 'Select a message' },
   { group: 'Viewing messages', keys: 'Enter', desc: 'Message actions (opens a picture)' },
   { group: 'Viewing messages', keys: 'R  C  F  D', desc: 'Reply, copy, forward, delete (no need to open the menu)' },
-  { group: 'Viewing messages', keys: 'Space', desc: 'React with an emoji (← → or 1-9 move, Enter picks, Esc closes)' },
+  { group: 'Viewing messages', keys: 'Space', desc: 'React with an emoji (← → or 1-9 move, Enter picks, + opens the full list, Esc closes)' },
   { group: 'Viewing messages', keys: '.', desc: 'Message info (sent, delivered, read)' },
   { group: 'Viewing messages', keys: '/', desc: 'Search in this chat' },
   { group: 'Viewing messages', keys: 'Esc', desc: 'Back to the writing box' },

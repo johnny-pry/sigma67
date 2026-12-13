@@ -10,6 +10,8 @@ import type { LocalizerType } from '../types/Util.std.ts';
 import { ProfileEditorPage, SettingsPage } from '../types/Nav.std.ts';
 import { SigmaPalette, SIGMA_KEYBINDINGS } from './SigmaPalette.dom.tsx';
 import type { SigmaPaletteItem } from './SigmaPalette.dom.tsx';
+import { FunEmojiPicker } from './fun/FunEmojiPicker.dom.tsx';
+import type { Emoji } from '../axo/emoji.std.ts';
 import { focusableSelector } from '../util/focusableSelectors.std.ts';
 
 export type SigmaSection = 'chats' | 'calls' | 'profile' | 'settings';
@@ -120,13 +122,19 @@ function ReactPicker({
   index,
   emoji,
   own,
+  more,
+  onMoreChange,
   onPick,
+  onPickEmoji,
 }: {
   messageId: string;
   index: number;
   emoji: ReadonlyArray<string>;
   own: string | undefined;
+  more: boolean;
+  onMoreChange: (more: boolean) => void;
   onPick: (i: number) => void;
+  onPickEmoji: (emoji: Emoji.Variant) => void;
 }): JSX.Element {
   const el = document.querySelector<HTMLElement>(
     `.SigmaShell__conversation [data-message-id="${messageId}"]`
@@ -148,6 +156,21 @@ function ReactPicker({
             <span className="SigmaReact__num">{i + 1}</span>
           </button>
         ))}
+        <FunEmojiPicker
+          open={more}
+          onOpenChange={onMoreChange}
+          onSelectEmoji={sel => onPickEmoji(sel.emoji)}
+          closeOnSelect
+        >
+          <button
+            type="button"
+            className={`SigmaReact__item ${index >= emoji.length ? 'SigmaReact__item--focus' : ''}`}
+            onClick={() => onPick(emoji.length)}
+          >
+            <span className="SigmaReact__emoji">+</span>
+            <span className="SigmaReact__num">more</span>
+          </button>
+        </FunEmojiPicker>
       </div>
     </div>
   );
@@ -276,6 +299,7 @@ export type SigmaShellProps = Readonly<{
   reactionEmoji: ReadonlyArray<string>;
   getOwnReaction: (messageId: string) => string | undefined;
   onReact: (messageId: string, index: number) => void;
+  onReactWith: (messageId: string, emoji: Emoji.Variant) => void;
   call: {
     ringing: boolean;
     video: boolean;
@@ -437,6 +461,7 @@ export function SigmaShell({
   reactionEmoji,
   getOwnReaction,
   onReact,
+  onReactWith,
   call,
   onAcceptCall,
   onCutCall,
@@ -481,7 +506,7 @@ export function SigmaShell({
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
   // Emoji reaction picker: which message, and which emoji is highlighted.
-  const [reactFor, setReactFor] = useState<{ id: string; index: number } | null>(null);
+  const [reactFor, setReactFor] = useState<{ id: string; index: number; more?: boolean } | null>(null);
   const [menuPos, setMenuPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // ---- search bar (every section) and filtering
@@ -1179,11 +1204,15 @@ export function SigmaShell({
         return;
       }
 
-      // ---- emoji picker: ← → or 1-9 move, Enter picks, Esc / Space close
+      // ---- emoji picker: ← → or 1-9 move, Enter picks, Esc / Space close.
+      // The last slot is "+": Enter opens the full emoji list.
       if (reactFor) {
+        if (reactFor.more) {
+          return; // the full emoji list handles its own keys
+        }
         ev.preventDefault();
         ev.stopPropagation();
-        const n = reactionEmoji.length;
+        const n = reactionEmoji.length + 1;
         if (ev.key === 'Escape') {
           setReactFor(null);
         } else if (ev.key === 'ArrowRight') {
@@ -1191,12 +1220,15 @@ export function SigmaShell({
         } else if (ev.key === 'ArrowLeft') {
           setReactFor({ ...reactFor, index: (reactFor.index + n - 1) % n });
         } else if (ev.key === 'Enter') {
-          onReact(reactFor.id, reactFor.index);
-          setReactFor(null);
+          if (reactFor.index >= reactionEmoji.length) {
+            setReactFor({ ...reactFor, more: true });
+          } else {
+            onReact(reactFor.id, reactFor.index);
+            setReactFor(null);
+          }
         } else if (ev.key === ' ') {
           setReactFor(null);
-        } else if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= n) {
-          // numbers only move the highlight; Enter picks
+        } else if (/^[1-9]$/.test(ev.key) && Number(ev.key) <= reactionEmoji.length) {
           setReactFor({ ...reactFor, index: Number(ev.key) - 1 });
         }
         return;
@@ -1532,6 +1564,7 @@ export function SigmaShell({
     reactFor,
     reactionEmoji,
     onReact,
+    onReactWith,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -1775,8 +1808,18 @@ export function SigmaShell({
           index={reactFor.index}
           emoji={reactionEmoji}
           own={getOwnReaction(reactFor.id)}
+          more={Boolean(reactFor.more)}
+          onMoreChange={more => setReactFor({ ...reactFor, more })}
           onPick={i => {
+            if (i >= reactionEmoji.length) {
+              setReactFor({ ...reactFor, more: true });
+              return;
+            }
             onReact(reactFor.id, i);
+            setReactFor(null);
+          }}
+          onPickEmoji={emoji => {
+            onReactWith(reactFor.id, emoji);
             setReactFor(null);
           }}
         />
