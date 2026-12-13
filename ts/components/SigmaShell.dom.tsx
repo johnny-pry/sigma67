@@ -517,9 +517,20 @@ export function SigmaShell({
   const [slash, setSlash] = useState<string | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashPos, setSlashPos] = useState({ left: 0, bottom: 0 });
-  const matches = slash == null
-    ? []
-    : COMMANDS.filter(c => c.name.startsWith(slash.toLowerCase()));
+  // /mute only when it is not muted yet, /unmute only when it is.
+  const currentChat = conversations.find(c => c.id === selectedConversationId);
+  const isMuted =
+    currentChat?.muteExpiresAt != null &&
+    Number(currentChat.muteExpiresAt) > Date.now();
+  const matches =
+    slash == null
+      ? []
+      : COMMANDS.filter(
+          c =>
+            c.name.startsWith(slash.toLowerCase()) &&
+            !(c.name === 'mute' && isMuted) &&
+            !(c.name === 'unmute' && !isMuted)
+        );
 
   useEffect(() => {
     function onInput(ev: Event) {
