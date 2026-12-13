@@ -748,10 +748,14 @@ export function SigmaShell({
       )
     : null;
   const selectedViewOnce = isViewOnce(selectedEl);
+  // "X deleted this message": only Info and Delete make sense.
+  const selectedDeleted =
+    selectedEl?.querySelector('.module-message__container--deleted-for-everyone') != null;
   const menuActions = !isRealMessage(selectedEl)
     ? []
     : ACTIONS.filter(
         a =>
+          (!selectedDeleted || a.key === '.' || a.key === 'd') &&
           (a.key !== ' ' || messageCanReact(selectedMessageId)) &&
           (a.key !== 'p' ||
             (selectedMessageId != null && getPinState(selectedMessageId) != null)) &&
@@ -1815,6 +1819,7 @@ export function SigmaShell({
     onViewOnce,
     menuActions,
     selectedViewOnce,
+    selectedDeleted,
     onCloseProfile,
   ]);
 
