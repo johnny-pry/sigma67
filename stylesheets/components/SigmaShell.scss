@@ -573,3 +573,86 @@
   opacity: 0.8;
   font-size: 12px;
 }
+
+// Ctrl+K palette / keybindings page.
+.SigmaPalette {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: color-mix(in srgb, var(--sg-bg) 55%, transparent);
+
+  &__box {
+    width: min(720px, 90vw);
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--sg-panel);
+    border: 1px solid var(--sg-accent);
+    color: var(--sg-fg);
+    font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 14px;
+  }
+
+  &__input {
+    flex: none;
+    padding: 12px 16px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--sg-border);
+    outline: none;
+    color: var(--sg-fg);
+    font: inherit;
+  }
+
+  &__list {
+    overflow-y: auto;
+  }
+
+  &__group {
+    padding: 8px 16px 4px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sg-muted);
+  }
+
+  &__row {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding: 6px 16px;
+    cursor: default;
+
+    &[data-active='true'] {
+      background: var(--sg-sel);
+    }
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__detail {
+    color: var(--sg-muted);
+    font-size: 12px;
+  }
+
+  &__keys {
+    flex: none;
+    color: var(--sg-accent);
+    font-size: 12px;
+  }
+
+  &__empty {
+    padding: 16px;
+    color: var(--sg-muted);
+  }
+}

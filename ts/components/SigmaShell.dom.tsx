@@ -8,6 +8,8 @@ import { Avatar, AvatarSize } from './Avatar.dom.tsx';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
 import { ProfileEditorPage, SettingsPage } from '../types/Nav.std.ts';
+import { SigmaPalette, SIGMA_KEYBINDINGS } from './SigmaPalette.dom.tsx';
+import type { SigmaPaletteItem } from './SigmaPalette.dom.tsx';
 import { focusableSelector } from '../util/focusableSelectors.std.ts';
 
 export type SigmaSection = 'chats' | 'calls' | 'profile' | 'settings';
@@ -598,8 +600,114 @@ export function SigmaShell({
     [selectedConversationId, conversations, onSelectSection, open, onCall, onVoice, onOpenProfile, onMute, leaveChat]
   );
 
+  // ---- Ctrl+K palette and Ctrl+/ keybindings page
+  const [palette, setPalette] = useState<'palette' | 'keys' | null>(null);
+
+  const closePalette = useCallback(() => {
+    setPalette(null);
+    if (zone === 'chat') {
+      setTimeout(focusComposer, 30);
+    }
+  }, [zone]);
+
+  const paletteItems = useCallback((): Array<SigmaPaletteItem> => {
+    if (palette === 'keys') {
+      return SIGMA_KEYBINDINGS.map((k, i) => ({
+        id: `k${i}`,
+        group: k.group,
+        label: k.desc,
+        keys: k.keys,
+      }));
+    }
+    const out: Array<SigmaPaletteItem> = [];
+    const chat = selectedConversationId != null;
+    const go = (sec: SigmaSection) => () => {
+      if (selectedConversationId) {
+        onCloseConversation();
+      }
+      onSelectSection(sec);
+      setZone('list');
+    };
+    if (chat) {
+      out.push(
+        { id: 'a-call', group: 'This chat', label: 'Voice call', keys: '/call', run: () => runCommand('call') },
+        { id: 'a-video', group: 'This chat', label: 'Video call', keys: '/video', run: () => runCommand('video') },
+        { id: 'a-voice', group: 'This chat', label: 'Record a voice message', keys: '/voice', run: () => runCommand('voice') },
+        { id: 'a-profile', group: 'This chat', label: 'Show or hide profile', keys: 'Ctrl+.', run: () => {
+          if (profileOpen) { onCloseProfile(); } else if (selectedConversationId) { onOpenProfile(selectedConversationId); }
+        } },
+        { id: 'a-attach', group: 'This chat', label: 'Attach a file', keys: 'Ctrl+U', run: () => runCommand('attach') },
+        { id: 'a-mute', group: 'This chat', label: isMuted ? 'Unmute this chat' : 'Mute this chat', keys: isMuted ? '/unmute' : '/mute', run: () => runCommand(isMuted ? 'unmute' : 'mute') },
+        { id: 'a-close', group: 'This chat', label: 'Close this chat', keys: '/close', run: () => runCommand('close') }
+      );
+    }
+    out.push(
+      { id: 's-chats', group: 'Go to', label: 'Chats', keys: 'Ctrl+1', run: go('chats') },
+      { id: 's-calls', group: 'Go to', label: 'Calls', keys: 'Ctrl+2', run: go('calls') },
+      { id: 's-profile', group: 'Go to', label: 'Profile', keys: 'Ctrl+3', run: go('profile') },
+      { id: 's-settings', group: 'Go to', label: 'Settings', keys: 'Ctrl+4', run: go('settings') },
+      { id: 's-note', group: 'Go to', label: 'Note to self', keys: 'Ctrl+0', run: () => runCommand('note') },
+      { id: 's-keys', group: 'Help', label: 'Keybindings', keys: 'Ctrl+/', run: () => setPalette('keys') }
+    );
+    SETTINGS_ITEMS.forEach((it, i) => {
+      out.push({
+        id: `set${i}`,
+        group: 'Settings',
+        label: it.label,
+        run: () => {
+          if (selectedConversationId) { onCloseConversation(); }
+          onSelectSection('settings');
+          setHighlights(h => ({ ...h, settings: i }));
+          setZone('list');
+        },
+      });
+    });
+    PROFILE_ITEMS.forEach((it, i) => {
+      out.push({
+        id: `prof${i}`,
+        group: 'Profile',
+        label: it.label,
+        run: () => {
+          if (selectedConversationId) { onCloseConversation(); }
+          onSelectSection('profile');
+          setHighlights(h => ({ ...h, profile: i }));
+          setZone('list');
+        },
+      });
+    });
+    conversations.forEach(c => {
+      out.push({
+        id: `c${c.id}`,
+        group: 'Chats',
+        label: c.isMe ? 'Note to self' : c.title,
+        run: () => {
+          onSelectSection('chats');
+          open(c.id);
+        },
+      });
+    });
+    return out;
+  }, [palette, selectedConversationId, conversations, isMuted, profileOpen, runCommand, onSelectSection, onCloseConversation, onOpenProfile, onCloseProfile, open]);
+
   useEffect(() => {
     function onKeyDown(ev: KeyboardEvent) {
+      if (palette != null) {
+        return; // the palette's own input handles keys
+      }
+      if (ev.ctrlKey && !ev.altKey && (ev.key === 'k' || ev.key === 'K')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setMenuIndex(null);
+        setPalette('palette');
+        return;
+      }
+      if (ev.ctrlKey && !ev.altKey && (ev.key === '/' || ev.key === '?')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setMenuIndex(null);
+        setPalette('keys');
+        return;
+      }
       // Ctrl+Enter saves the Profile / Settings page you are on.
       if (
         ev.ctrlKey &&
@@ -958,6 +1066,7 @@ export function SigmaShell({
     slashIndex,
     matches,
     runCommand,
+    palette,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -1105,6 +1214,14 @@ export function SigmaShell({
         })}
       </div>
       <div className="SigmaShell__chat">{right}</div>
+      {palette != null ? (
+        <SigmaPalette
+          key={palette}
+          mode={palette}
+          items={paletteItems()}
+          onClose={closePalette}
+        />
+      ) : null}
       {slash != null && matches.length > 0 && zone === 'chat' ? (
         <div
           className="SigmaShell__menu SigmaShell__cmds"
