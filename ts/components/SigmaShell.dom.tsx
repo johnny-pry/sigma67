@@ -1436,8 +1436,6 @@ export function SigmaShell({
           } else if (viewOnceReady && selectedMessageId) {
             // View-once photo / video: opens once, then it is gone.
             onViewOnce(selectedMessageId);
-          } else if (isViewOnce(el)) {
-            // already viewed: nothing to open, and no menu
           } else if (media) {
             media.click();
           } else if (el) {
