@@ -523,8 +523,9 @@ export function CompositionInput(props: Props): ReactElement {
       return false;
     }
 
-    // Sigma: Enter inserts a new line; sending needs Ctrl+Enter (ShortEnter).
-    return true;
+    // Enter sends; Shift+Enter inserts a new line; Ctrl+Enter also sends.
+    submit();
+    return false;
   };
 
   const onTab = (): boolean => {
