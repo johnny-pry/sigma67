@@ -130,7 +130,8 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     onClearAttachments,
     reactToMessage,
   } = useComposerActions();
-  const reactionEmoji = useSelector(getPreferredReactionEmoji);
+  // The quick row shows only the first five preferred reactions.
+  const reactionEmoji = useSelector(getPreferredReactionEmoji).slice(0, 5);
   const messagesLookup = useSelector(
     (state: StateType) => state.conversations.messagesLookup
   );
