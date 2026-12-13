@@ -786,3 +786,20 @@
 .IncomingCallBar__container {
   display: none !important;
 }
+
+// The call screen and lobby live in the right-hand area, under the call bar.
+// Geometry comes from SigmaShell (--sg-call-*).
+.module-calling__container {
+  left: var(--sg-call-left, 0) !important;
+  top: var(--sg-call-top, 0) !important;
+  width: var(--sg-call-width, 100%) !important;
+  height: var(--sg-call-height, 100vh) !important;
+}
+
+// Ctrl+Shift+F during a call: the call screen fills the whole window.
+html.sigma-call-full .module-calling__container {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100vh !important;
+}

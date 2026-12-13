@@ -42,7 +42,7 @@ export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'During a call', keys: 'Ctrl+E', desc: 'Camera on or off' },
   { group: 'During a call', keys: 'Ctrl+S', desc: 'Call settings (microphone, camera, speakers)' },
   { group: 'During a call', keys: 'Ctrl+P', desc: 'Show or hide participants' },
-  { group: 'Everywhere', keys: 'Ctrl+Shift+F', desc: 'Full screen on or off' },
+  { group: 'Everywhere', keys: 'Ctrl+Shift+F', desc: 'Full screen on or off (during a call: the call fills the whole window, and back)' },
   { group: 'Menu column', keys: '↑ ↓', desc: 'Move between sections' },
   { group: 'Menu column', keys: 'C  L  P  S', desc: 'Chats, Calls, Profile, Settings' },
   { group: 'Menu column', keys: '→ / Enter', desc: 'Enter the section list' },

@@ -442,6 +442,39 @@ export function SigmaShell({
   const [query, setQuery] = useState('');
   const [chatScope, setChatScope] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+
+  // Signal's call screen is position: fixed over the whole window. While a call
+  // exists, hand it the rectangle of the right-hand area (below the call bar).
+  const inCall = call != null;
+  useEffect(() => {
+    const el = rightRef.current;
+    if (!el || !inCall) {
+      return;
+    }
+    const root = document.documentElement.style;
+    const apply = () => {
+      const r = el.getBoundingClientRect();
+      root.setProperty('--sg-call-left', `${r.left}px`);
+      root.setProperty('--sg-call-top', `${r.top}px`);
+      root.setProperty('--sg-call-width', `${r.width}px`);
+      root.setProperty('--sg-call-height', `${r.height}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    window.addEventListener('resize', apply);
+    const t = setInterval(apply, 500);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', apply);
+      clearInterval(t);
+      for (const k of ['left', 'top', 'width', 'height']) {
+        root.removeProperty(`--sg-call-${k}`);
+      }
+      document.documentElement.classList.remove('sigma-call-full');
+    };
+  }, [inCall]);
   const q = query.trim().toLowerCase();
   const matchQ = (t: string) => q === '' || t.toLowerCase().includes(q);
   const shownConversations = chatScope
@@ -883,7 +916,10 @@ export function SigmaShell({
       if (ev.ctrlKey && ev.shiftKey && !ev.altKey && (ev.key === 'F' || ev.key === 'f')) {
         ev.preventDefault();
         ev.stopPropagation();
-        if (document.fullscreenElement) {
+        if (call) {
+          // During a call: the call screen fills the whole window, and back.
+          document.documentElement.classList.toggle('sigma-call-full');
+        } else if (document.fullscreenElement) {
           void document.exitFullscreen();
         } else {
           void document.documentElement.requestFullscreen();
@@ -1652,7 +1688,9 @@ export function SigmaShell({
             </button>
           </div>
         ) : null}
-        <div className="SigmaShell__right">{right}</div>
+        <div className="SigmaShell__right" ref={rightRef}>
+          {right}
+        </div>
       </div>
       {palette != null ? (
         <SigmaPalette
