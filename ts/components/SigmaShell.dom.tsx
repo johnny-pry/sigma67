@@ -111,7 +111,7 @@ const ACTIONS = [
   { key: 'r', label: 'eply', first: 'R', hint: '' },
   { key: 'c', label: 'opy', first: 'C', hint: '' },
   { key: 'f', label: 'orward', first: 'F', hint: '' },
-  { key: ' ', label: 'React with emoji', first: '', hint: 'Space' },
+  { key: ' ', label: 'React', first: '', hint: 'Space' },
   { key: '.', label: 'Info', first: '', hint: '.' },
   { key: 'd', label: 'elete', first: 'D', hint: '' },
 ] as const;
