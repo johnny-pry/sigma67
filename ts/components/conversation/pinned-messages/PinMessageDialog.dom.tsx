@@ -1,7 +1,7 @@
 // Copyright 2025 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MouseEvent } from 'react';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { AxoDialog } from '../../../axo/dialogs/AxoDialog.dom.tsx';
 import type { LocalizerType } from '../../../types/I18N.std.ts';
 import { AxoRadioGroup } from '../../../axo/controls/AxoRadioGroup.dom.tsx';
@@ -219,6 +219,44 @@ function PinMessageSelectDurationDialog(props: {
   const handleConfirm = useCallback(() => {
     onSelectDuration(duration);
   }, [duration, onSelectDuration]);
+
+  // Sigma: keyboard control. ↑ ↓ (or 1-4) choose, Enter pins, Esc cancels.
+  useEffect(() => {
+    if (!props.open) {
+      return undefined;
+    }
+    const order = [
+      DurationOption.TIME_24_HOURS,
+      DurationOption.TIME_7_DAYS,
+      DurationOption.TIME_30_DAYS,
+      DurationOption.FOREVER,
+    ];
+    function onKeyDown(ev: KeyboardEvent) {
+      const eat = () => {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      };
+      const at = order.indexOf(duration);
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') {
+        eat();
+        setDuration(order[Math.min(at + 1, order.length - 1)] ?? duration);
+      } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') {
+        eat();
+        setDuration(order[Math.max(at - 1, 0)] ?? duration);
+      } else if (ev.key >= '1' && ev.key <= '4') {
+        eat();
+        setDuration(order[Number(ev.key) - 1] ?? duration);
+      } else if (ev.key === 'Enter') {
+        eat();
+        onSelectDuration(duration);
+      } else if (ev.key === 'Escape') {
+        eat();
+        onOpenChange(false);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [props.open, duration, onSelectDuration, onOpenChange]);
 
   return (
     <AxoDialog.Root open={props.open} onOpenChange={props.onOpenChange}>

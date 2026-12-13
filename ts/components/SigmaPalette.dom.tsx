@@ -68,6 +68,8 @@ export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'Viewing messages', keys: '.', desc: 'Message info (sent, delivered, read)' },
   { group: 'Viewing messages', keys: '→', desc: 'Open the action list of the message' },
   { group: 'Viewing messages', keys: 'Shift+Enter', desc: 'Open the action list on a picture (Enter opens the picture)' },
+  { group: 'Pin dialog', keys: '↑ ↓ / 1-4', desc: 'Choose how long to pin' },
+  { group: 'Pin dialog', keys: 'Enter / Esc', desc: 'Pin / cancel' },
   { group: 'Viewing messages', keys: 'P', desc: 'Pin or unpin the message' },
   { group: 'Viewing messages', keys: 'Enter (call events)', desc: 'Expand or collapse a group of call events' },
   { group: 'Forward dialog', keys: '↑ ↓', desc: 'Move through the contacts' },
