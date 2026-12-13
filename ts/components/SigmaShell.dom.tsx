@@ -8,6 +8,7 @@ import { Avatar, AvatarSize } from './Avatar.dom.tsx';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
 import { ProfileEditorPage, SettingsPage } from '../types/Nav.std.ts';
+import { focusableSelector } from '../util/focusableSelectors.std.ts';
 
 export type SigmaSection = 'chats' | 'calls' | 'profile' | 'settings';
 
@@ -87,6 +88,57 @@ function isComposerEmpty(target: EventTarget | null): boolean {
   }
   const ed = target.closest('.ql-editor');
   return ed != null && (ed.textContent ?? '').trim() === '';
+}
+
+function embedFocusables(): Array<HTMLElement> {
+  const root = document.querySelector('.SigmaShell__embed');
+  if (!root) {
+    return [];
+  }
+  return Array.from(root.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+    el => el.offsetParent !== null
+  );
+}
+
+function focusFirstInEmbed(attempt = 0): void {
+  const active = document.activeElement;
+  if (active && document.querySelector('.SigmaShell__embed')?.contains(active)) {
+    return;
+  }
+  const first = embedFocusables()[0];
+  if (first) {
+    first.focus();
+    first.scrollIntoView({ block: 'nearest' });
+  }
+  if (attempt < 6) {
+    setTimeout(() => focusFirstInEmbed(attempt + 1), 120);
+  }
+}
+
+// Widgets that use the arrow keys themselves (radio groups, sliders, open lists).
+function usesArrows(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const role = target.getAttribute('role');
+  if (role === 'radio' || role === 'slider' || role === 'option' || role === 'menuitem') {
+    return true;
+  }
+  if (role === 'combobox' && target.getAttribute('aria-expanded') === 'true') {
+    return true;
+  }
+  return target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
+}
+
+function focusFrom(delta: 1 | -1): void {
+  const els = embedFocusables();
+  const active = document.activeElement;
+  const idx = els.findIndex(el => el === active || el.contains(active));
+  const next = els[Math.max(0, Math.min(els.length - 1, idx + delta))];
+  if (next) {
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function focusComposer(): void {
@@ -612,11 +664,22 @@ export function SigmaShell({
         if (modalOpen) {
           return;
         }
+        if (usesArrows(ev.target) && ev.key !== 'Escape') {
+          return;
+        }
         if (ev.key === 'Escape' || (ev.key === 'ArrowLeft' && !typing)) {
           ev.preventDefault();
           ev.stopPropagation();
           (document.activeElement as HTMLElement | null)?.blur();
           setZone('list');
+        } else if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          focusFrom(1);
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          focusFrom(-1);
         }
         return;
       }
@@ -688,13 +751,7 @@ export function SigmaShell({
           // Profile / Settings: move into the page on the right.
           ev.preventDefault();
           setZone('content');
-          setTimeout(() => {
-            document
-              .querySelector<HTMLElement>(
-                '.SigmaShell__embed button:not([disabled]), .SigmaShell__embed input, .SigmaShell__embed [tabindex="0"]'
-              )
-              ?.focus();
-          }, 50);
+          setTimeout(() => focusFirstInEmbed(), 60);
         }
       }
     }

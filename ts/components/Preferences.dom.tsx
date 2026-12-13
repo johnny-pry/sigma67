@@ -113,6 +113,7 @@ import { AxoPanel } from '../axo/AxoPanel.dom.tsx';
 import { PinLearnMoreLink } from './standaloneRegistration/util/StepComponents.dom.tsx';
 import { CallingDeviceSelectionItems } from './CallingDeviceSelectionItems.dom.tsx';
 import { PreferencesList } from './preferences/PreferencesList.dom.tsx';
+import { SigmaCornersSelect } from './SigmaCornersSelect.dom.tsx';
 import { PreferencesLanguageDialog } from './preferences/PreferencesLanguageDialog.dom.tsx';
 import { DeleteAccountConfirmDialog } from './preferences/DeleteAccountConfirmDialog.dom.tsx';
 
@@ -1194,6 +1195,7 @@ export function Preferences({
               },
             ]}
           />
+          <SigmaCornersSelect />
           <AxoClickableItem.Root
             symbol="palette"
             label={i18n('icu:showChatColorEditor')}

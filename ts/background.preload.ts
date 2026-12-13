@@ -1,6 +1,10 @@
 // Copyright 2020 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import {
+  applySigmaCorners,
+  getSigmaCorners,
+} from './util/sigmaCorners.dom.ts';
 import lodash from 'lodash';
 import { createRoot } from 'react-dom/client';
 import PQueue from 'p-queue';
@@ -1648,6 +1652,7 @@ async function startApp(): Promise<void> {
     const appContainer = document.getElementById('app-container');
     strictAssert(appContainer != null, 'No #app-container');
     createRoot(appContainer).render(createAppRoot(window.reduxStore));
+    applySigmaCorners(getSigmaCorners());
     const hideMenuBar = itemStorage.get('hide-menu-bar', true);
     window.IPC.setAutoHideMenuBar(hideMenuBar);
     window.IPC.setMenuBarVisibility(!hideMenuBar);

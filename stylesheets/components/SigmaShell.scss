@@ -526,3 +526,18 @@
     font-family: inherit;
   }
 }
+
+// Visible keyboard focus inside Settings / Profile pages.
+.SigmaShell__embed :focus-visible {
+  outline: 2px solid #7aa2f7 !important;
+  outline-offset: -2px;
+}
+
+// Square corners everywhere (default). The Appearance > Corners setting
+// toggles the sigma-square class on <html>. Tripled class beats any local rule.
+:root.sigma-square.sigma-square.sigma-square,
+:root.sigma-square.sigma-square.sigma-square *,
+:root.sigma-square.sigma-square.sigma-square *::before,
+:root.sigma-square.sigma-square.sigma-square *::after {
+  border-radius: 0 !important;
+}
