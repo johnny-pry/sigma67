@@ -143,6 +143,22 @@
     min-width: 0;
     position: relative;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__right {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    > * {
+      flex: 1;
+      min-height: 0;
+    }
   }
 
   &__conversation {
@@ -688,4 +704,85 @@
   padding-left: 16px;
   color: var(--sg-muted);
   font-size: 12px;
+}
+
+// Call bar: part of the layout at the top of the right area, pushes content down.
+.SigmaCallBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--sg-sel);
+  border-bottom: 1px solid var(--sg-accent);
+  color: var(--sg-fg);
+  font-size: 13px;
+
+  &--ringing {
+    background: color-mix(in srgb, var(--sg-bg) 75%, var(--sg-green));
+    border-bottom-color: var(--sg-green);
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  &__state {
+    color: var(--sg-muted);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  &__name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__flag {
+    color: var(--sg-red);
+  }
+
+  &__btn {
+    flex: none;
+    padding: 4px 10px;
+    background: var(--sg-bg);
+    border: 1px solid var(--sg-border);
+    color: var(--sg-fg);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--sg-accent);
+    }
+
+    &--go {
+      border-color: var(--sg-green);
+      color: var(--sg-green);
+    }
+
+    &--cut {
+      border-color: var(--sg-red);
+      color: var(--sg-red);
+    }
+
+    kbd {
+      margin-left: 6px;
+      color: var(--sg-muted);
+      font: inherit;
+      font-size: 11px;
+    }
+  }
+}
+
+// Signal's own floating incoming-call bar is replaced by the one above.
+.IncomingCallBar__container {
+  display: none !important;
 }

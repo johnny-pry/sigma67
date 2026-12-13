@@ -235,7 +235,13 @@ export type SigmaShellProps = Readonly<{
   onReply: (messageId: string) => void;
   onClearQuote: () => void;
   onVoice: (conversationId: string) => void;
-  call: { ringing: boolean; video: boolean } | null;
+  call: {
+    ringing: boolean;
+    video: boolean;
+    title: string;
+    muted: boolean;
+    cameraOn: boolean;
+  } | null;
   onAcceptCall: (asVideoCall: boolean) => void;
   onCutCall: () => void;
   onToggleMute: () => void;
@@ -1599,7 +1605,55 @@ export function SigmaShell({
           );
         })}
       </div>
-      <div className="SigmaShell__chat">{right}</div>
+      <div className="SigmaShell__chat">
+        {call ? (
+          <div
+            className={`SigmaCallBar ${call.ringing ? 'SigmaCallBar--ringing' : ''}`}
+          >
+            <span className="SigmaCallBar__text">
+              <span className="SigmaCallBar__state">
+                {call.ringing
+                  ? call.video
+                    ? 'Incoming video call'
+                    : 'Incoming call'
+                  : 'In call'}
+              </span>
+              <span className="SigmaCallBar__name">{call.title}</span>
+              {!call.ringing && call.muted ? (
+                <span className="SigmaCallBar__flag">muted</span>
+              ) : null}
+            </span>
+            {call.ringing ? (
+              <>
+                <button type="button" className="SigmaCallBar__btn SigmaCallBar__btn--go" onClick={() => onAcceptCall(call.video)}>
+                  <u>T</u>ake <kbd>^T</kbd>
+                </button>
+                {call.video ? (
+                  <button type="button" className="SigmaCallBar__btn" onClick={() => onAcceptCall(false)}>
+                    Audio only <kbd>^⇧T</kbd>
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <button type="button" className="SigmaCallBar__btn" onClick={onToggleMute}>
+                  <u>M</u>{call.muted ? 'ic on' : 'ute'} <kbd>^M</kbd>
+                </button>
+                <button type="button" className="SigmaCallBar__btn" onClick={onToggleCamera}>
+                  Camera {call.cameraOn ? 'off' : 'on'} <kbd>^E</kbd>
+                </button>
+                <button type="button" className="SigmaCallBar__btn" onClick={onToggleCallSettings}>
+                  <u>S</u>ettings <kbd>^S</kbd>
+                </button>
+              </>
+            )}
+            <button type="button" className="SigmaCallBar__btn SigmaCallBar__btn--cut" onClick={onCutCall}>
+              Cut <kbd>^X</kbd>
+            </button>
+          </div>
+        ) : null}
+        <div className="SigmaShell__right">{right}</div>
+      </div>
       {palette != null ? (
         <SigmaPalette
           key={palette}

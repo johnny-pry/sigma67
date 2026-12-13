@@ -372,9 +372,18 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
         ringing: true,
         video:
           'isVideoCall' in ringingCall ? Boolean(ringingCall.isVideoCall) : true,
+        title: getConversation(ringingCall.conversationId)?.title ?? '',
+        muted: false,
+        cameraOn: false,
       }
     : activeCallState
-      ? { ringing: false, video: activeCallState.hasLocalVideo }
+      ? {
+          ringing: false,
+          video: activeCallState.hasLocalVideo,
+          title: getConversation(activeCallState.conversationId)?.title ?? '',
+          muted: !activeCallState.hasLocalAudio,
+          cameraOn: activeCallState.hasLocalVideo,
+        }
       : null;
 
   const onAcceptCall = useCallback(
