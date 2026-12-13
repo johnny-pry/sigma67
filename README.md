@@ -1,4 +1,4 @@
-# Sigma
+# Sigma67
 
 A private, keyboard-first fork of [Signal Desktop](https://github.com/signalapp/Signal-Desktop)
 (based on v8.38.0) with a column-based interface: sections, then the list, then the conversation.
