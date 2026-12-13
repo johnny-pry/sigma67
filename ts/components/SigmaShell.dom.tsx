@@ -837,10 +837,12 @@ export function SigmaShell({
         onGoToMessage(t.id, t.messageId);
         setZone('chat');
       } else {
+        setChatScope(false);
+        onSearch('');
         open(t.id);
       }
     },
-    [chatTargets, onGoToMessage, open]
+    [chatTargets, onGoToMessage, open, onSearch]
   );
 
   const startChatSearch = useCallback(() => {
@@ -907,8 +909,12 @@ export function SigmaShell({
       const id = selectedConversationId;
       if (name === 'note') {
         if (ourConversationId) {
-          onSelectSection('chats');
-          open(ourConversationId);
+          // Wait for Signal to store the now-empty draft before switching,
+          // otherwise the old "/note" text comes back with the chat.
+          setTimeout(() => {
+            onSelectSection('chats');
+            open(ourConversationId);
+          }, 250);
         }
         return;
       }
@@ -928,9 +934,13 @@ export function SigmaShell({
       } else if (name === 'profile') {
         onOpenProfile(id);
       } else if (name === 'attach') {
-        window.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'u', ctrlKey: true, bubbles: true })
+        const input = document.querySelector<HTMLInputElement>(
+          '.SigmaShell__conversation input[data-testid="attachfile-input"]'
         );
+        if (input) {
+          input.value = '';
+          input.click();
+        }
       } else if (name === 'mute') {
         onMute(id, true);
       } else if (name === 'unmute') {
@@ -1239,6 +1249,23 @@ export function SigmaShell({
             }
           }
           setZone('list');
+        } else if (
+          ev.key === 'ArrowLeft' &&
+          searchRef.current?.selectionStart === 0 &&
+          searchRef.current?.selectionEnd === 0
+        ) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setQuery('');
+          searchRef.current?.blur();
+          if (chatScope) {
+            setChatScope(false);
+            onSearch('');
+          }
+          setZone(selectedConversationId && chatScope ? 'chat' : 'menu');
+          if (selectedConversationId && chatScope) {
+            setTimeout(focusComposer, 30);
+          }
         } else if (ev.key === 'ArrowDown' || ev.key === 'Enter') {
           ev.preventDefault();
           ev.stopPropagation();
