@@ -212,6 +212,18 @@ function messageCanReact(messageId: string | null): boolean {
   );
 }
 
+// Real chat messages have a bubble; call-event groups, date rows and other
+// system rows do not (Enter on those just expands them).
+function isRealMessage(el: Element | null | undefined): boolean {
+  return el != null && el.querySelector('.module-message') != null;
+}
+
+function isViewOnce(el: Element | null | undefined): boolean {
+  return (
+    el != null && el.querySelector('[class*="module-message__tap-to-view"]') != null
+  );
+}
+
 function messageEls(): Array<HTMLElement> {
   return Array.from(
     document.querySelectorAll<HTMLElement>('.SigmaShell__conversation [data-message-id]')
@@ -719,9 +731,20 @@ export function SigmaShell({
     }
   }, [zone, selectedMessageId, menuIndex]);
 
-  const menuActions = ACTIONS.filter(
-    a => a.key !== ' ' || messageCanReact(selectedMessageId)
-  );
+  const selectedEl = selectedMessageId
+    ? document.querySelector(
+        `.SigmaShell__conversation [data-message-id="${selectedMessageId}"]`
+      )
+    : null;
+  const selectedViewOnce = isViewOnce(selectedEl);
+  const menuActions = !isRealMessage(selectedEl)
+    ? []
+    : ACTIONS.filter(
+        a =>
+          (a.key !== ' ' || messageCanReact(selectedMessageId)) &&
+          // view-once messages cannot be copied or forwarded
+          !(selectedViewOnce && (a.key === 'f' || a.key === 'c'))
+      );
 
   const reactMore = Boolean(reactFor?.more);
   useEffect(() => {
@@ -1158,6 +1181,32 @@ export function SigmaShell({
         return;
       }
 
+      // ---- picture viewer open: Esc, arrows and Ctrl+S are Signal's own.
+      // We add S = save, F = forward, and Enter = close when no button has focus.
+      const lightbox = document.getElementById('lightbox');
+      if (lightbox) {
+        const k = ev.key.toLowerCase();
+        const click = (sel: string) =>
+          document.querySelector<HTMLElement>(sel)?.click();
+        if (k === 's') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          click('.Lightbox__button--save');
+        } else if (k === 'f') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          click('.Lightbox__button--forward');
+        } else if (
+          ev.key === 'Enter' &&
+          !(ev.target instanceof HTMLButtonElement)
+        ) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          click('.Lightbox__button--close');
+        }
+        return;
+      }
+
       // ---- the search bar holds the keys while it is focused
       if (ev.target === searchRef.current) {
         if (ev.key === 'Escape') {
@@ -1378,12 +1427,17 @@ export function SigmaShell({
           const media = el?.querySelector<HTMLElement>(
             '.module-image, .module-image__image, .module-message__img-attachment'
           );
-          const viewOnce = el?.querySelector(
+          const viewOnceReady = el?.querySelector(
             '.module-message__tap-to-view__icon--ready'
           );
-          if (viewOnce && selectedMessageId) {
+          if (el && !isRealMessage(el)) {
+            // Call events, date rows, ...: Enter expands / collapses them.
+            el.querySelector<HTMLElement>('button, [role="button"]')?.click();
+          } else if (viewOnceReady && selectedMessageId) {
             // View-once photo / video: opens once, then it is gone.
             onViewOnce(selectedMessageId);
+          } else if (isViewOnce(el)) {
+            // already viewed: nothing to open, and no menu
           } else if (media) {
             media.click();
           } else if (el) {
@@ -1664,6 +1718,7 @@ export function SigmaShell({
     selectedMessageId,
     onViewOnce,
     menuActions,
+    selectedViewOnce,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
