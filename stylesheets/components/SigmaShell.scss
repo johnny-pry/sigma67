@@ -860,3 +860,15 @@ html.sigma-call-full .module-calling__container {
     visibility: hidden;
   }
 }
+
+// Square corners also for icons Signal draws with rounded corners.
+// Copy icon (symbol glyph U+E0EB): two overlapping squares.
+html.sigma-square .axo-symbol-glyph[data-axo-symbol-glyph='\E0EB']::before {
+  content: '' !important;
+  display: block;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Crect x='9' y='9' width='11' height='11'/%3E%3Cpath d='M15 9V4H4v11h5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='miter'%3E%3Crect x='9' y='9' width='11' height='11'/%3E%3Cpath d='M15 9V4H4v11h5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
