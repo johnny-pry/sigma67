@@ -1,14 +1,32 @@
 // Sigma column shell. SPDX-License-Identifier: AGPL-3.0-only
 
+// Theme: the app main process reads Omarchy's current palette
+// (~/.local/state/omarchy/current/theme/colors.toml) and sets the --sg-*-in
+// inputs on <html> live. Without Omarchy these Tokyo Night defaults apply.
+:root {
+  --sg-bg: var(--sg-bg-in, #1a1b26);
+  --sg-fg: var(--sg-fg-in, #c0caf5);
+  --sg-accent: var(--sg-accent-in, #7aa2f7);
+  --sg-green: var(--sg-green-in, #9ece6a);
+  --sg-red: var(--sg-red-in, #f7768e);
+  --sg-yellow: var(--sg-yellow-in, #e0af68);
+  --sg-orange: var(--sg-orange-in, #ff9e64);
+  --sg-panel: var(--sg-panel-in, color-mix(in srgb, var(--sg-bg) 82%, #000));
+  --sg-border: var(--sg-border-in, color-mix(in srgb, var(--sg-bg) 82%, var(--sg-fg)));
+  --sg-muted: var(--sg-muted-in, color-mix(in srgb, var(--sg-fg) 60%, var(--sg-bg)));
+  --sg-fg2: color-mix(in srgb, var(--sg-fg) 80%, var(--sg-bg));
+  --sg-dim: color-mix(in srgb, var(--sg-fg) 40%, var(--sg-bg));
+  --sg-dim2: color-mix(in srgb, var(--sg-fg) 25%, var(--sg-bg));
+  --sg-sel: var(--sg-sel-in, color-mix(in srgb, var(--sg-bg) 78%, var(--sg-accent)));
+  --sg-raised: var(--sg-raised-in, color-mix(in srgb, var(--sg-bg) 92%, var(--sg-fg)));
+  --sg-raised2: color-mix(in srgb, var(--sg-bg) 80%, var(--sg-fg));
+  --sg-bubble-in: var(--sg-bubble-in-in, color-mix(in srgb, var(--sg-bg) 88%, var(--sg-fg)));
+  --sg-bubble-out: color-mix(in srgb, var(--sg-bg) 72%, var(--sg-accent));
+  --sg-accent-hover: color-mix(in srgb, var(--sg-accent) 88%, var(--sg-fg));
+  --sg-warn-bg: color-mix(in srgb, var(--sg-bg) 85%, var(--sg-yellow));
+}
+
 .SigmaShell {
-  --sg-bg: #1a1b26;
-  --sg-panel: #16161e;
-  --sg-border: #292e42;
-  --sg-fg: #c0caf5;
-  --sg-muted: #8089b3;
-  --sg-accent: #7aa2f7;
-  --sg-sel: #283457;
-  --sg-green: #9ece6a;
 
   display: flex;
   flex-direction: row;
@@ -154,7 +172,7 @@
   &__bubble {
     align-self: flex-start;
     max-width: 70%;
-    background: #24283b;
+    background: var(--sg-bubble-in);
     color: var(--sg-fg);
     padding: 8px 12px;
     border-radius: 10px;
@@ -164,7 +182,7 @@
 
     &--out {
       align-self: flex-end;
-      background: #2f3d6b;
+      background: var(--sg-bubble-out);
     }
   }
 
@@ -191,7 +209,7 @@
 }
 
 [data-sigma-selected='true'] {
-  outline: 2px solid #7aa2f7;
+  outline: 2px solid var(--sg-accent);
   outline-offset: 2px;
   border-radius: 10px;
 }
@@ -209,28 +227,28 @@
 
   .ConversationPanel,
   .CompositionArea__toggle-large {
-    background: #1a1b26 !important;
+    background: var(--sg-bg) !important;
   }
 
   .module-message__container {
-    background: #24283b !important;
-    color: #c0caf5 !important;
+    background: var(--sg-bubble-in) !important;
+    color: var(--sg-fg) !important;
     border-radius: 10px !important;
   }
 
   .module-message--outgoing .module-message__container {
-    background: #2f3d6b !important;
+    background: var(--sg-bubble-out) !important;
   }
 
   .module-composition-input__input {
-    background: #1a1b26 !important;
-    border: 1px solid #292e42;
+    background: var(--sg-bg) !important;
+    border: 1px solid var(--sg-border);
     border-radius: 8px;
-    color: #c0caf5;
+    color: var(--sg-fg);
   }
 
   .module-composition-input__input:focus-within {
-    border-color: #7aa2f7;
+    border-color: var(--sg-accent);
   }
 }
 
@@ -241,42 +259,42 @@
   }
 
   .module-quote {
-    background: #1f2335 !important;
-    color: #c0caf5 !important;
+    background: var(--sg-raised) !important;
+    color: var(--sg-fg) !important;
     border-radius: 6px !important;
-    border: 1px solid #292e42;
+    border: 1px solid var(--sg-border);
   }
 
   .module-quote__primary__text,
   .module-quote__primary__author-name,
   .module-quote__primary,
   .module-quote__generic-file__text {
-    color: #c0caf5 !important;
+    color: var(--sg-fg) !important;
   }
 
   .module-quote__primary__author-name {
-    color: #7aa2f7 !important;
+    color: var(--sg-accent) !important;
   }
 
   .module-quote--outgoing,
   .module-quote--incoming {
-    border-inline-start: 3px solid #7aa2f7;
+    border-inline-start: 3px solid var(--sg-accent);
   }
 }
 
 // Sigma: dialogs (delete confirmation, forward, etc.). They render outside
 // the shell in a portal, so these are global.
 .axo-dialog-overlay {
-  background: rgba(10, 10, 16, 0.72) !important;
+  background: color-mix(in srgb, var(--sg-panel) 72%, transparent) !important;
 }
 
 .axo-dialog-content {
-  background: #16161e !important;
-  border: 1px solid #292e42;
+  background: var(--sg-panel) !important;
+  border: 1px solid var(--sg-border);
   border-radius: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
-  color: #8089b3 !important;
+  color: var(--sg-muted) !important;
   font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
 
   * {
@@ -287,7 +305,7 @@
   [class*='axo-dialog-title'],
   h1,
   h2 {
-    color: #c0caf5 !important;
+    color: var(--sg-fg) !important;
     font-size: 15px;
     font-weight: 700;
   }
@@ -296,16 +314,16 @@
     gap: 0;
     padding: 0;
     margin-top: 16px;
-    border-top: 1px solid #292e42;
+    border-top: 1px solid var(--sg-border);
   }
 
   .axo-alert-dialog-footer button,
   button.axo-button {
     border-radius: 0 !important;
     background: transparent !important;
-    color: #c0caf5 !important;
+    color: var(--sg-fg) !important;
     border: 0;
-    border-right: 1px solid #292e42;
+    border-right: 1px solid var(--sg-border);
     flex: 1;
     min-height: 36px;
     font-weight: 400;
@@ -317,8 +335,8 @@
 
     &:hover,
     &:focus-visible {
-      background: #7aa2f7 !important;
-      color: #1a1b26 !important;
+      background: var(--sg-accent) !important;
+      color: var(--sg-bg) !important;
       outline: none;
     }
   }
@@ -326,12 +344,12 @@
   .axo-button-strong-destructive,
   .axo-button-subtle-destructive,
   .axo-button-implied-destructive {
-    color: #f7768e !important;
+    color: var(--sg-red) !important;
 
     &:hover,
     &:focus-visible {
-      background: #f7768e !important;
-      color: #1a1b26 !important;
+      background: var(--sg-red) !important;
+      color: var(--sg-bg) !important;
     }
   }
 }
@@ -339,15 +357,15 @@
 // Older dialog style (module-Modal) used by several other prompts.
 .module-Modal,
 .module-Modal__overlay-container .module-Modal {
-  background: #16161e !important;
-  border: 1px solid #292e42;
+  background: var(--sg-panel) !important;
+  border: 1px solid var(--sg-border);
   border-radius: 0 !important;
   box-shadow: none !important;
-  color: #c0caf5 !important;
+  color: var(--sg-fg) !important;
   font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
 }
 .module-Modal__overlay {
-  background: rgba(10, 10, 16, 0.72) !important;
+  background: color-mix(in srgb, var(--sg-panel) 72%, transparent) !important;
 }
 
 // Calls detail column and embedded Profile/Settings pages.
@@ -396,13 +414,13 @@
   }
 
   &__missed {
-    color: #f7768e !important;
+    color: var(--sg-red) !important;
   }
 
   // Signal's own settings page, without its left page list (we have our own).
   &__embed {
-    --axo-color-surface-primary: #1a1b26;
-    --axo-color-label-primary: #c0caf5;
+    --axo-color-surface-primary: var(--sg-bg);
+    --axo-color-label-primary: var(--sg-fg);
     font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
 
     .NavSidebar {
@@ -410,8 +428,8 @@
     }
 
     .Preferences {
-      background: #1a1b26;
-      color: #c0caf5;
+      background: var(--sg-bg);
+      color: var(--sg-fg);
     }
   }
 }
@@ -422,72 +440,72 @@
 :root {
   color-scheme: dark;
 
-  --axo-color-surface-primary: #1a1b26;
-  --axo-color-surface-secondary: #16161e;
-  --axo-color-surface-tertiary: #1f2335;
-  --axo-color-surface-quaternary: #292e42;
-  --axo-color-surface-card: #1f2335;
-  --axo-color-surface-message-incoming: #24283b;
-  --axo-color-surface-message-outgoing: #2f3d6b;
+  --axo-color-surface-primary: var(--sg-bg);
+  --axo-color-surface-secondary: var(--sg-panel);
+  --axo-color-surface-tertiary: var(--sg-raised);
+  --axo-color-surface-quaternary: var(--sg-border);
+  --axo-color-surface-card: var(--sg-raised);
+  --axo-color-surface-message-incoming: var(--sg-bubble-in);
+  --axo-color-surface-message-outgoing: var(--sg-bubble-out);
 
-  --axo-color-material-primary: #1a1b26;
-  --axo-color-material-secondary: #16161e;
-  --axo-color-material-tertiary: #1f2335;
-  --axo-color-material-tertiary-pressed: #24283b;
-  --axo-color-material-quaternary: #292e42;
-  --axo-color-material-quaternary-pressed: #2f3350;
-  --axo-color-material-dim-primary: #3b4261;
-  --axo-color-material-dim-secondary: #2f3350;
-  --axo-color-material-dialog: #16161e;
-  --axo-color-material-warning: #3d3a2a;
+  --axo-color-material-primary: var(--sg-bg);
+  --axo-color-material-secondary: var(--sg-panel);
+  --axo-color-material-tertiary: var(--sg-raised);
+  --axo-color-material-tertiary-pressed: var(--sg-bubble-in);
+  --axo-color-material-quaternary: var(--sg-border);
+  --axo-color-material-quaternary-pressed: var(--sg-raised2);
+  --axo-color-material-dim-primary: var(--sg-raised2);
+  --axo-color-material-dim-secondary: var(--sg-raised2);
+  --axo-color-material-dialog: var(--sg-panel);
+  --axo-color-material-warning: var(--sg-warn-bg);
 
-  --axo-color-label-primary: #c0caf5;
-  --axo-color-label-secondary: #9aa5ce;
-  --axo-color-label-placeholder: #565f89;
-  --axo-color-label-disabled: #414868;
-  --axo-color-label-accent: #7aa2f7;
-  --axo-color-label-affirmative: #9ece6a;
-  --axo-color-label-warning: #e0af68;
-  --axo-color-label-safety: #ff9e64;
-  --axo-color-label-destructive: #f7768e;
-  --axo-color-label-primary-inverted: #1a1b26;
-  --axo-color-label-secondary-inverted: #292e42;
+  --axo-color-label-primary: var(--sg-fg);
+  --axo-color-label-secondary: var(--sg-fg2);
+  --axo-color-label-placeholder: var(--sg-dim);
+  --axo-color-label-disabled: var(--sg-dim2);
+  --axo-color-label-accent: var(--sg-accent);
+  --axo-color-label-affirmative: var(--sg-green);
+  --axo-color-label-warning: var(--sg-yellow);
+  --axo-color-label-safety: var(--sg-orange);
+  --axo-color-label-destructive: var(--sg-red);
+  --axo-color-label-primary-inverted: var(--sg-bg);
+  --axo-color-label-secondary-inverted: var(--sg-border);
 
-  --axo-color-fill-primary: rgba(169, 177, 214, 0.08);
-  --axo-color-fill-primary-pressed: rgba(169, 177, 214, 0.12);
-  --axo-color-fill-secondary: rgba(169, 177, 214, 0.14);
-  --axo-color-fill-secondary-pressed: rgba(169, 177, 214, 0.18);
-  --axo-color-fill-tertiary: rgba(169, 177, 214, 0.22);
-  --axo-color-fill-tertiary-pressed: rgba(169, 177, 214, 0.26);
-  --axo-color-fill-control: rgba(169, 177, 214, 0.08);
-  --axo-color-fill-control-pressed: rgba(169, 177, 214, 0.12);
-  --axo-color-fill-inverted: #c0caf5;
-  --axo-color-fill-inverted-pressed: #a9b1d6;
-  --axo-color-fill-overlay: rgba(10, 10, 16, 0.72);
+  --axo-color-fill-primary: color-mix(in srgb, var(--sg-fg) 8%, transparent);
+  --axo-color-fill-primary-pressed: color-mix(in srgb, var(--sg-fg) 12%, transparent);
+  --axo-color-fill-secondary: color-mix(in srgb, var(--sg-fg) 14%, transparent);
+  --axo-color-fill-secondary-pressed: color-mix(in srgb, var(--sg-fg) 18%, transparent);
+  --axo-color-fill-tertiary: color-mix(in srgb, var(--sg-fg) 22%, transparent);
+  --axo-color-fill-tertiary-pressed: color-mix(in srgb, var(--sg-fg) 26%, transparent);
+  --axo-color-fill-control: color-mix(in srgb, var(--sg-fg) 8%, transparent);
+  --axo-color-fill-control-pressed: color-mix(in srgb, var(--sg-fg) 12%, transparent);
+  --axo-color-fill-inverted: var(--sg-fg);
+  --axo-color-fill-inverted-pressed: var(--sg-fg2);
+  --axo-color-fill-overlay: color-mix(in srgb, var(--sg-panel) 72%, transparent);
 
-  --axo-color-fill-accent: #7aa2f7;
-  --axo-color-fill-accent-pressed: #6a92e7;
-  --axo-color-fill-accent-bright: #7aa2f7;
-  --axo-color-fill-accent-bright-pressed: #6a92e7;
-  --axo-color-fill-accent-tint: rgba(122, 162, 247, 0.16);
-  --axo-color-fill-accent-tint-pressed: rgba(122, 162, 247, 0.22);
-  --axo-color-fill-affirmative: #9ece6a;
-  --axo-color-fill-affirmative-pressed: #8ebe5a;
-  --axo-color-fill-affirmative-tint: rgba(158, 206, 106, 0.16);
-  --axo-color-fill-destructive: #f7768e;
-  --axo-color-fill-destructive-pressed: #e7667e;
-  --axo-color-fill-destructive-tint: rgba(247, 118, 142, 0.16);
-  --axo-color-fill-destructive-tint-pressed: rgba(247, 118, 142, 0.22);
+  --axo-color-fill-accent: var(--sg-accent);
+  --axo-color-fill-accent-pressed: var(--sg-accent-hover);
+  --axo-color-fill-accent-bright: var(--sg-accent);
+  --axo-color-fill-accent-bright-pressed: var(--sg-accent-hover);
+  --axo-color-fill-accent-tint: color-mix(in srgb, var(--sg-accent) 16%, transparent);
+  --axo-color-fill-accent-tint-pressed: color-mix(in srgb, var(--sg-accent) 22%, transparent);
+  --axo-color-fill-affirmative: var(--sg-green);
+  --axo-color-fill-affirmative-pressed: var(--sg-green);
+  --axo-color-fill-affirmative-tint: color-mix(in srgb, var(--sg-green) 16%, transparent);
+  --axo-color-fill-destructive: var(--sg-red);
+  --axo-color-fill-destructive-pressed: var(--sg-red);
+  --axo-color-fill-destructive-tint: color-mix(in srgb, var(--sg-red) 16%, transparent);
+  --axo-color-fill-destructive-tint-pressed: color-mix(in srgb, var(--sg-red) 22%, transparent);
 
-  --axo-color-border-primary: #292e42;
-  --axo-color-border-secondary: #292e42;
-  --axo-color-border-tertiary: #1f2335;
-  --axo-color-border-selected: #7aa2f7;
-  --axo-color-border-focused-inner: #7aa2f7;
-  --axo-color-border-focused-outer: rgba(122, 162, 247, 0.4);
+  --axo-color-border-primary: var(--sg-border);
+  --axo-color-border-secondary: var(--sg-border);
+  --axo-color-border-tertiary: var(--sg-raised);
+  --axo-color-border-selected: var(--sg-accent);
+  --axo-color-border-focused-inner: var(--sg-accent);
+  --axo-color-border-focused-outer: color-mix(in srgb, var(--sg-accent) 40%, transparent);
 
-  --axo-color-legacy-conversation-header-bg: #1a1b26;
-  --axo-color-legacy-signal-conversation-bg: #1a1b26;
+  --axo-color-legacy-conversation-header-bg: var(--sg-bg);
+  --axo-color-legacy-signal-conversation-bg: var(--sg-bg);
 }
 
 // Settings / Profile pages: flat, square, monospace like the rest.
@@ -501,18 +519,18 @@
   .Preferences__page,
   .Preferences__settings-pane,
   .Preferences__content {
-    background: #1a1b26 !important;
+    background: var(--sg-bg) !important;
   }
 
   .Preferences__title,
   h1,
   h2 {
-    color: #c0caf5;
+    color: var(--sg-fg);
     font-weight: 700;
   }
 
   .Preferences__settings-row {
-    border-color: #292e42 !important;
+    border-color: var(--sg-border) !important;
   }
 
   button,
@@ -529,7 +547,7 @@
 
 // Visible keyboard focus inside Settings / Profile pages.
 .SigmaShell__embed :focus-visible {
-  outline: 2px solid #7aa2f7 !important;
+  outline: 2px solid var(--sg-accent) !important;
   outline-offset: -2px;
 }
 

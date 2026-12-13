@@ -211,12 +211,12 @@
   font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8089b3;
+  color: var(--sg-muted);
 }
 
 .module-InstallScreenQrCodeNotScannedStep {
-  background: #1a1b26 !important;
-  color: #c0caf5 !important;
+  background: var(--sg-bg) !important;
+  color: var(--sg-fg) !important;
   font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', monospace;
 
   h1 {
@@ -224,14 +224,14 @@
     font-size: 16px;
     font-weight: 700;
     line-height: 24px;
-    color: #c0caf5;
+    color: var(--sg-fg);
     margin: 0 0 12px;
   }
 
   &__contents {
-    background: #16161e !important;
-    color: #c0caf5 !important;
-    border: 1px solid #292e42;
+    background: var(--sg-panel) !important;
+    color: var(--sg-fg) !important;
+    border: 1px solid var(--sg-border);
     border-radius: 0 !important;
     padding: 36px !important;
     margin-top: 0 !important;
@@ -260,15 +260,15 @@
     font-family: inherit;
     font-size: 14px;
     line-height: 28px;
-    color: #c0caf5;
+    color: var(--sg-fg);
 
     strong {
-      color: #7aa2f7;
+      color: var(--sg-accent);
       font-weight: 700;
     }
   }
 
   a {
-    color: #7aa2f7 !important;
+    color: var(--sg-accent) !important;
   }
 }
