@@ -199,6 +199,19 @@ function focusFirstEmoji(): void {
   }
 }
 
+// Calls, missed calls and other system rows cannot be reacted to; Signal only
+// renders its react button on messages that can.
+function messageCanReact(messageId: string | null): boolean {
+  if (!messageId) {
+    return false;
+  }
+  return (
+    document.querySelector(
+      `.SigmaShell__conversation [data-message-id="${messageId}"] .module-message__buttons__react`
+    ) != null
+  );
+}
+
 function messageEls(): Array<HTMLElement> {
   return Array.from(
     document.querySelectorAll<HTMLElement>('.SigmaShell__conversation [data-message-id]')
@@ -704,6 +717,10 @@ export function SigmaShell({
     }
   }, [zone, selectedMessageId, menuIndex]);
 
+  const menuActions = ACTIONS.filter(
+    a => a.key !== ' ' || messageCanReact(selectedMessageId)
+  );
+
   const reactMore = Boolean(reactFor?.more);
   useEffect(() => {
     if (!reactMore) {
@@ -746,6 +763,9 @@ export function SigmaShell({
       } else if (key === 'f') {
         onForward(messageId);
       } else if (key === ' ') {
+        if (!messageCanReact(messageId)) {
+          return;
+        }
         setSelectedMessageId(messageId);
         const own = getOwnReaction(messageId);
         const at = own ? reactionEmoji.indexOf(own) : -1;
@@ -1228,16 +1248,16 @@ export function SigmaShell({
         if (ev.key === 'Escape') {
           setMenuIndex(null);
         } else if (ev.key === 'ArrowDown') {
-          setMenuIndex(Math.min(menuIndex + 1, ACTIONS.length - 1));
+          setMenuIndex(Math.min(menuIndex + 1, menuActions.length - 1));
         } else if (ev.key === 'ArrowUp') {
           setMenuIndex(Math.max(menuIndex - 1, 0));
         } else if (ev.key === 'Enter') {
-          const a = ACTIONS[menuIndex];
+          const a = menuActions[menuIndex];
           if (a) {
             runAction(a.key, selectedMessageId);
           }
         } else {
-          const a = ACTIONS.find(x => x.key === ev.key.toLowerCase());
+          const a = menuActions.find(x => x.key === ev.key.toLowerCase());
           if (a) {
             runAction(a.key, selectedMessageId);
           }
@@ -1368,11 +1388,11 @@ export function SigmaShell({
           }
         } else if (
           selectedMessageId &&
-          ACTIONS.some(a => a.key === ev.key.toLowerCase())
+          menuActions.some(a => a.key === ev.key.toLowerCase())
         ) {
           ev.preventDefault();
           ev.stopPropagation();
-          const a = ACTIONS.find(x => x.key === ev.key.toLowerCase());
+          const a = menuActions.find(x => x.key === ev.key.toLowerCase());
           if (a) {
             runAction(a.key, selectedMessageId);
           }
@@ -1626,6 +1646,7 @@ export function SigmaShell({
     reactionEmoji,
     onReact,
     onReactWith,
+    selectedMessageId,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -1890,7 +1911,7 @@ export function SigmaShell({
           className="SigmaShell__menu"
           style={{ left: menuPos.x, top: menuPos.y }}
         >
-          {ACTIONS.map((a, i) => (
+          {menuActions.map((a, i) => (
             <div
               key={a.key}
               className={`SigmaShell__menu-row ${
