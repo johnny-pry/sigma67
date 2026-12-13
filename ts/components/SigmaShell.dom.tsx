@@ -546,7 +546,7 @@ export function SigmaShell({
   }, [inCall]);
   const q = query.trim().toLowerCase();
   const matchQ = (t: string) => q === '' || t.toLowerCase().includes(q);
-  const shownConversations = chatScope
+  const shownConversations = chatScope && q !== ''
     ? []
     : conversations.filter(c => matchQ(c.isMe ? 'Note to self' : c.title));
   const shownCalls = calls.filter(c => matchQ(c.title));
@@ -681,6 +681,7 @@ export function SigmaShell({
 
   const leaveChat = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
+    setChatScope(false);
     setMenuIndex(null);
     setSelectedMessageId(null);
     onCloseConversation();
@@ -1455,7 +1456,7 @@ export function SigmaShell({
       }
 
       if (zone === 'list') {
-        if (ev.key === 'Escape' && query !== '') {
+        if (ev.key === 'Escape' && (query !== '' || chatScope)) {
           ev.preventDefault();
           ev.stopPropagation();
           setQuery('');
