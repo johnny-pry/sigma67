@@ -22,6 +22,8 @@ export type SigmaKeyBinding = {
 export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'Everywhere', keys: 'Ctrl+K', desc: 'Command palette: jump to a chat, page or action' },
   { group: 'Everywhere', keys: 'Ctrl+/', desc: 'Keybindings (this page)' },
+  { group: 'Everywhere', keys: 'Ctrl+F', desc: 'Search in this chat' },
+  { group: 'Everywhere', keys: 'Ctrl+N', desc: 'New chat (pick a contact)' },
   { group: 'Everywhere', keys: 'Ctrl+1 … Ctrl+4', desc: 'Go to Chats, Calls, Profile, Settings' },
   { group: 'Everywhere', keys: 'Ctrl+0', desc: 'Open Note to self' },
   { group: 'Everywhere', keys: 'Ctrl+,', desc: 'Settings' },
@@ -30,6 +32,9 @@ export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'Everywhere', keys: 'Ctrl+A', desc: 'Attach a file (same as Ctrl+U)' },
   { group: 'Everywhere', keys: 'Ctrl+M', desc: 'Record a voice message (microphone, audio)' },
   { group: 'Everywhere', keys: 'Ctrl+Enter', desc: 'Send the message, or save a Profile / Settings page' },
+  { group: 'Lists', keys: '/', desc: 'Search this list (chats also search messages)' },
+  { group: 'Lists', keys: 'N', desc: 'New chat: pick a contact' },
+  { group: 'Lists', keys: 'Esc (in search)', desc: 'Clear the search and leave the search bar' },
   { group: 'Menu column', keys: '↑ ↓', desc: 'Move between sections' },
   { group: 'Menu column', keys: 'C  L  P  S', desc: 'Chats, Calls, Profile, Settings' },
   { group: 'Menu column', keys: '→ / Enter', desc: 'Enter the section list' },
@@ -41,6 +46,8 @@ export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'Writing', keys: 'Enter', desc: 'New line' },
   { group: 'Writing', keys: 'Ctrl+Enter', desc: 'Send' },
   { group: 'Writing', keys: '↑ (empty box)', desc: 'Viewing mode: select messages' },
+  { group: 'Writing', keys: '/search', desc: 'Search in this chat' },
+  { group: 'Writing', keys: 'C (recording or voice draft)', desc: 'Cancel the voice message, while recording and after' },
   { group: 'Writing', keys: '/attach', desc: 'Attach a file (attachment)' },
   { group: 'Writing', keys: '/voice', desc: 'Record a voice message' },
   { group: 'Writing', keys: '/', desc: 'Commands: call, video, voice, profile, attach, mute, unmute, note, close' },
@@ -48,9 +55,13 @@ export const SIGMA_KEYBINDINGS: ReadonlyArray<SigmaKeyBinding> = [
   { group: 'Writing', keys: '←  (empty box)', desc: 'Leave the chat' },
   { group: 'Viewing messages', keys: '↑ ↓', desc: 'Select a message' },
   { group: 'Viewing messages', keys: 'Enter', desc: 'Message actions (opens a picture)' },
-  { group: 'Viewing messages', keys: 'R  C  F  D', desc: 'Reply, copy, forward, delete' },
+  { group: 'Viewing messages', keys: 'R  C  F  D', desc: 'Reply, copy, forward, delete (no need to open the menu)' },
+  { group: 'Viewing messages', keys: 'Space', desc: 'React with an emoji (then ← → or 1-9, Enter)' },
+  { group: 'Viewing messages', keys: '.', desc: 'Message info (sent, delivered, read)' },
+  { group: 'Viewing messages', keys: '/', desc: 'Search in this chat' },
   { group: 'Viewing messages', keys: 'Esc', desc: 'Back to the writing box' },
   { group: 'Contact profile panel', keys: 'M', desc: 'Mute or unmute this chat' },
+  { group: 'Contact profile panel', keys: 'I', desc: 'Edit nickname and note' },
   { group: 'Contact profile panel', keys: 'B', desc: 'Block or unblock (asks to confirm)' },
   { group: 'Profile & Settings', keys: '↑ ↓', desc: 'Move between controls' },
   { group: 'Profile & Settings', keys: 'Enter / Space', desc: 'Activate a control or open a dropdown' },
@@ -63,7 +74,7 @@ export function SigmaPalette({
   items,
   onClose,
 }: {
-  mode: 'palette' | 'keys';
+  mode: 'palette' | 'keys' | 'contacts';
   items: ReadonlyArray<SigmaPaletteItem>;
   onClose: () => void;
 }): JSX.Element {
@@ -120,7 +131,13 @@ export function SigmaPalette({
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           spellCheck={false}
-          placeholder={mode === 'keys' ? 'Search keybindings' : 'Search chats, pages and actions'}
+          placeholder={
+            mode === 'keys'
+              ? 'Search keybindings'
+              : mode === 'contacts'
+                ? 'Start a chat with…'
+                : 'Search chats, pages and actions'
+          }
           value={query}
           onChange={e => {
             setQuery(e.target.value);

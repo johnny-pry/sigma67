@@ -83,6 +83,7 @@ const COMMANDS = [
   { name: 'attach', desc: 'Attach a file' },
   { name: 'mute', desc: 'Mute this chat' },
   { name: 'unmute', desc: 'Unmute this chat' },
+  { name: 'search', desc: 'Search in this chat' },
   { name: 'note', desc: 'Open Note to self' },
   { name: 'close', desc: 'Close this chat' },
 ] as const;
@@ -105,10 +106,12 @@ function clearComposer(): void {
 }
 
 const ACTIONS = [
-  { key: 'r', label: 'eply', first: 'R' },
-  { key: 'c', label: 'opy', first: 'C' },
-  { key: 'f', label: 'orward', first: 'F' },
-  { key: 'd', label: 'elete', first: 'D' },
+  { key: 'r', label: 'eply', first: 'R', hint: '' },
+  { key: 'c', label: 'opy', first: 'C', hint: '' },
+  { key: 'f', label: 'orward', first: 'F', hint: '' },
+  { key: ' ', label: 'React with emoji', first: '', hint: 'Space' },
+  { key: '.', label: 'Info', first: '', hint: '.' },
+  { key: 'd', label: 'elete', first: 'D', hint: '' },
 ] as const;
 type ActionKey = (typeof ACTIONS)[number]['key'];
 
@@ -232,6 +235,23 @@ export type SigmaShellProps = Readonly<{
   onReply: (messageId: string) => void;
   onClearQuote: () => void;
   onVoice: (conversationId: string) => void;
+  ourConversationId?: string;
+  isRecording: boolean;
+  hasVoiceDraft: boolean;
+  onCancelRecording: () => void;
+  onInfo: (messageId: string) => void;
+  onNickname: (conversationId: string) => void;
+  onSearch: (term: string) => void;
+  onSearchInChat: (conversationId: string) => void;
+  onGoToMessage: (conversationId: string, messageId: string) => void;
+  messageHits: ReadonlyArray<{
+    id: string;
+    conversationId: string;
+    title: string;
+    snippet: string;
+  }>;
+  searchScope?: string;
+  contacts: ReadonlyArray<{ id: string; title: string }>;
   onMute: (conversationId: string, mute: boolean) => void;
   onForward: (messageId: string) => void;
   onDelete: (messageId: string) => void;
@@ -360,6 +380,18 @@ export function SigmaShell({
   onReply,
   onClearQuote,
   onVoice,
+  ourConversationId,
+  isRecording,
+  hasVoiceDraft,
+  onCancelRecording,
+  onInfo,
+  onNickname,
+  onSearch,
+  onSearchInChat,
+  onGoToMessage,
+  messageHits,
+  searchScope,
+  contacts,
   onMute,
   onForward,
   onDelete,
@@ -386,18 +418,63 @@ export function SigmaShell({
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
   const [menuPos, setMenuPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
+  // ---- search bar (every section) and filtering
+  const [query, setQuery] = useState('');
+  const [chatScope, setChatScope] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const q = query.trim().toLowerCase();
+  const matchQ = (t: string) => q === '' || t.toLowerCase().includes(q);
+  const shownConversations = chatScope
+    ? []
+    : conversations.filter(c => matchQ(c.isMe ? 'Note to self' : c.title));
+  const shownCalls = calls.filter(c => matchQ(c.title));
+  const shownProfile = PROFILE_ITEMS.filter(i => matchQ(i.label));
+  const shownSettings = SETTINGS_ITEMS.filter(i => matchQ(i.label));
+  const hits = q === '' ? [] : messageHits;
+  const chatTargets: ReadonlyArray<{ id: string; messageId?: string }> = [
+    ...shownConversations.map(c => ({ id: c.id })),
+    ...hits.map(h => ({ id: h.conversationId, messageId: h.id })),
+  ];
+
+  useEffect(() => {
+    setQuery('');
+    setChatScope(false);
+  }, [section]);
+
+  useEffect(() => {
+    setHighlights(h => ({ ...h, [section]: 0 }));
+  }, [query]);
+
+  useEffect(() => {
+    if (section !== 'chats') {
+      return;
+    }
+    if (chatScope && q === '') {
+      return; // keep the in-chat scope until something is typed
+    }
+    const t = setTimeout(() => onSearch(query), 150);
+    return () => clearTimeout(t);
+  }, [query, section, chatScope, q, onSearch]);
+
   // Rows of the second column, per section.
   const rows: ReadonlyArray<Row> =
     section === 'chats'
-      ? conversations.map(c => ({
+      ? [
+          ...shownConversations.map(c => ({
           key: c.id,
           label: c.isMe ? 'Note to self' : c.title,
           sub: previewOf(c) || undefined,
           badge: c.unreadCount ? String(c.unreadCount) : undefined,
           avatar: { conversation: c, title: c.title },
-        }))
+        })),
+          ...hits.map(h => ({
+            key: `m-${h.id}`,
+            label: h.title,
+            sub: h.snippet,
+          })),
+        ]
       : section === 'calls'
-        ? calls.map(c => ({
+        ? shownCalls.map(c => ({
             key: c.id,
             label: c.title,
             sub: `${c.label} · ${c.when}`,
@@ -406,8 +483,8 @@ export function SigmaShell({
             avatar: { conversation: c.conversation, title: c.title },
           }))
         : section === 'profile'
-          ? PROFILE_ITEMS.map(i => ({ key: i.label, label: i.label }))
-          : SETTINGS_ITEMS.map(i => ({ key: i.label, label: i.label }));
+          ? shownProfile.map(i => ({ key: i.label, label: i.label }))
+          : shownSettings.map(i => ({ key: i.label, label: i.label }));
 
   const highlight = highlights[section];
   const clamped = Math.min(highlight, Math.max(rows.length - 1, 0));
@@ -415,14 +492,17 @@ export function SigmaShell({
     (n: number) => setHighlights(h => ({ ...h, [section]: n })),
     [section]
   );
-  const highlightedCall = section === 'calls' ? calls[clamped] : undefined;
+  const highlightedCall = section === 'calls' ? shownCalls[clamped] : undefined;
 
   // Keep the chat highlight on the open chat when it changes elsewhere.
   useEffect(() => {
     if (!selectedConversationId) {
       return;
     }
-    const idx = conversations.findIndex(c => c.id === selectedConversationId);
+    if (q !== '') {
+      return;
+    }
+    const idx = shownConversations.findIndex(c => c.id === selectedConversationId);
     if (idx >= 0) {
       setHighlights(h => ({ ...h, chats: idx }));
     }
@@ -443,17 +523,17 @@ export function SigmaShell({
       return;
     }
     if (section === 'profile') {
-      const item = PROFILE_ITEMS[clamped];
+      const item = shownProfile[clamped];
       if (item) {
         onSelectProfileItem(item.state);
       }
     } else if (section === 'settings') {
-      const item = SETTINGS_ITEMS[clamped];
+      const item = shownSettings[clamped];
       if (item) {
         onSelectSettingsPage(item.page);
       }
     }
-  }, [zone, section, clamped, onSelectProfileItem, onSelectSettingsPage]);
+  }, [zone, section, clamped, query, onSelectProfileItem, onSelectSettingsPage]);
 
   useEffect(() => {
     if (section === 'calls' && zone !== 'menu') {
@@ -500,11 +580,21 @@ export function SigmaShell({
         void navigator.clipboard.writeText(text);
       } else if (key === 'f') {
         onForward(messageId);
+      } else if (key === ' ') {
+        setSelectedMessageId(messageId);
+        el?.querySelector<HTMLElement>('.module-message__buttons__react')?.click();
+        setTimeout(() => {
+          document
+            .querySelector<HTMLElement>('.module-ReactionPickerPicker button')
+            ?.focus();
+        }, 120);
+      } else if (key === '.') {
+        onInfo(messageId);
       } else {
         onDelete(messageId);
       }
     },
-    [onReply, onForward, onDelete]
+    [onReply, onForward, onDelete, onInfo]
   );
 
   const open = useCallback(
@@ -514,6 +604,33 @@ export function SigmaShell({
     },
     [onOpenConversation]
   );
+
+  const activateChat = useCallback(
+    (i: number) => {
+      const t = chatTargets[i];
+      if (!t) {
+        return;
+      }
+      if (t.messageId) {
+        onGoToMessage(t.id, t.messageId);
+        setZone('chat');
+      } else {
+        open(t.id);
+      }
+    },
+    [chatTargets, onGoToMessage, open]
+  );
+
+  const startChatSearch = useCallback(() => {
+    if (!selectedConversationId) {
+      return;
+    }
+    onSearchInChat(selectedConversationId);
+    setChatScope(true);
+    setQuery('');
+    setZone('list');
+    setTimeout(() => searchRef.current?.focus(), 30);
+  }, [selectedConversationId, onSearchInChat]);
 
   // ---- slash commands typed in the composer
   const [slash, setSlash] = useState<string | null>(null);
@@ -567,11 +684,14 @@ export function SigmaShell({
       setSlash(null);
       const id = selectedConversationId;
       if (name === 'note') {
-        const me = conversations.find(c => c.isMe);
-        if (me) {
+        if (ourConversationId) {
           onSelectSection('chats');
-          open(me.id);
+          open(ourConversationId);
         }
+        return;
+      }
+      if (name === 'search') {
+        startChatSearch();
         return;
       }
       if (!id) {
@@ -597,11 +717,11 @@ export function SigmaShell({
         leaveChat();
       }
     },
-    [selectedConversationId, conversations, onSelectSection, open, onCall, onVoice, onOpenProfile, onMute, leaveChat]
+    [selectedConversationId, ourConversationId, startChatSearch, onSelectSection, open, onCall, onVoice, onOpenProfile, onMute, leaveChat]
   );
 
   // ---- Ctrl+K palette and Ctrl+/ keybindings page
-  const [palette, setPalette] = useState<'palette' | 'keys' | null>(null);
+  const [palette, setPalette] = useState<'palette' | 'keys' | 'contacts' | null>(null);
 
   const closePalette = useCallback(() => {
     setPalette(null);
@@ -611,6 +731,17 @@ export function SigmaShell({
   }, [zone]);
 
   const paletteItems = useCallback((): Array<SigmaPaletteItem> => {
+    if (palette === 'contacts') {
+      return contacts.map(c => ({
+        id: `n${c.id}`,
+        group: 'Start a chat',
+        label: c.title,
+        run: () => {
+          onSelectSection('chats');
+          open(c.id);
+        },
+      }));
+    }
     if (palette === 'keys') {
       return SIGMA_KEYBINDINGS.map((k, i) => ({
         id: `k${i}`,
@@ -638,6 +769,7 @@ export function SigmaShell({
         } },
         { id: 'a-attach', group: 'This chat', label: 'Attach a file', keys: 'Ctrl+U / Ctrl+A', run: () => runCommand('attach') },
         { id: 'a-mute', group: 'This chat', label: isMuted ? 'Unmute this chat' : 'Mute this chat', keys: isMuted ? '/unmute · M in profile' : '/mute · M in profile', run: () => runCommand(isMuted ? 'unmute' : 'mute') },
+        { id: 'a-search', group: 'This chat', label: 'Search in this chat', keys: 'Ctrl+F', run: () => runCommand('search') },
         { id: 'a-close', group: 'This chat', label: 'Close this chat', keys: '/close', run: () => runCommand('close') }
       );
     }
@@ -647,6 +779,7 @@ export function SigmaShell({
       { id: 's-profile', group: 'Go to', label: 'Profile', keys: 'Ctrl+3', run: go('profile') },
       { id: 's-settings', group: 'Go to', label: 'Settings', keys: 'Ctrl+4', run: go('settings') },
       { id: 's-note', group: 'Go to', label: 'Note to self', keys: 'Ctrl+0', run: () => runCommand('note') },
+      { id: 's-new', group: 'Go to', label: 'New chat', keys: 'N', run: () => setPalette('contacts') },
       { id: 's-keys', group: 'Help', label: 'Keybindings', keys: 'Ctrl+/', run: () => setPalette('keys') }
     );
     SETTINGS_ITEMS.forEach((it, i) => {
@@ -687,7 +820,7 @@ export function SigmaShell({
       });
     });
     return out;
-  }, [palette, selectedConversationId, conversations, isMuted, profileOpen, runCommand, onSelectSection, onCloseConversation, onOpenProfile, onCloseProfile, open]);
+  }, [palette, contacts, selectedConversationId, conversations, isMuted, profileOpen, runCommand, onSelectSection, onCloseConversation, onOpenProfile, onCloseProfile, open]);
 
   useEffect(() => {
     function onKeyDown(ev: KeyboardEvent) {
@@ -728,13 +861,28 @@ export function SigmaShell({
 
       // Ctrl shortcuts work everywhere, even while typing.
       if (ev.ctrlKey && !ev.altKey && !ev.shiftKey) {
-        if (ev.key === '0') {
-          const me = conversations.find(c => c.isMe);
-          if (me) {
+        if (ev.key === '0' || ev.code === 'Digit0') {
+          if (ourConversationId) {
             ev.preventDefault();
+            ev.stopPropagation();
             onSelectSection('chats');
-            open(me.id);
+            open(ourConversationId);
           }
+          return;
+        }
+        if (ev.key === 'f' || ev.key === 'F') {
+          if (selectedConversationId) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            startChatSearch();
+          }
+          return;
+        }
+        if (ev.key === 'n' || ev.key === 'N') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setMenuIndex(null);
+          setPalette('contacts');
           return;
         }
         if (ev.key === ',') {
@@ -743,10 +891,12 @@ export function SigmaShell({
           setZone('menu');
           return;
         }
-        if (ev.key >= '1' && ev.key <= '4') {
-          const target = SECTIONS[Number(ev.key) - 1];
+        if ((ev.key >= '1' && ev.key <= '4') || /^Digit[1-4]$/.test(ev.code)) {
+          const digit = ev.key >= '1' && ev.key <= '4' ? Number(ev.key) : Number(ev.code.slice(5));
+          const target = SECTIONS[digit - 1];
           if (target) {
             ev.preventDefault();
+            ev.stopPropagation();
             (document.activeElement as HTMLElement | null)?.blur();
             if (selectedConversationId) {
               onCloseConversation();
@@ -782,23 +932,69 @@ export function SigmaShell({
         return;
       }
 
+      // ---- the search bar holds the keys while it is focused
+      if (ev.target === searchRef.current) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setQuery('');
+          searchRef.current?.blur();
+          if (chatScope) {
+            setChatScope(false);
+            onSearch('');
+            if (selectedConversationId) {
+              setZone('chat');
+              setTimeout(focusComposer, 30);
+              return;
+            }
+          }
+          setZone('list');
+        } else if (ev.key === 'ArrowDown' || ev.key === 'Enter') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          searchRef.current?.blur();
+          setZone('list');
+          setHighlight(0);
+          if (ev.key === 'Enter' && section === 'chats') {
+            activateChat(0);
+          }
+        }
+        return;
+      }
+
       // Before you enter the right-hand page, its fields must not hold the keys.
       const typing =
         (zone === 'menu' || zone === 'list') ? false : isTyping(ev.target);
       const modalOpen = document.querySelector('[aria-modal="true"]') != null;
 
-      // ---- profile panel: M mute / unmute, B block / unblock
+      // ---- C cancels a voice recording, while recording and afterwards
+      if (
+        (isRecording || hasVoiceDraft) &&
+        selectedConversationId &&
+        !modalOpen &&
+        (zone === 'chat' || zone === 'messages') &&
+        (ev.key === 'c' || ev.key === 'C')
+      ) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        onCancelRecording();
+        return;
+      }
+
+      // ---- profile panel: M mute, B block, I nickname
       if (
         profileOpen &&
         selectedConversationId &&
         !modalOpen &&
         !typing &&
-        (ev.key === 'm' || ev.key === 'M' || ev.key === 'b' || ev.key === 'B')
+        (ev.key === 'm' || ev.key === 'M' || ev.key === 'b' || ev.key === 'B' || ev.key === 'i' || ev.key === 'I')
       ) {
         ev.preventDefault();
         ev.stopPropagation();
         if (ev.key.toLowerCase() === 'm') {
           onMute(selectedConversationId, !isMuted);
+        } else if (ev.key.toLowerCase() === 'i') {
+          onNickname(selectedConversationId);
         } else {
           const labels = [
             i18n('icu:ConversationDetailsActions--block-group'),
@@ -806,11 +1002,16 @@ export function SigmaShell({
             i18n('icu:MessageRequests--block'),
             i18n('icu:MessageRequests--unblock'),
           ];
+          // The row's clickable part is a hidden button labelled by its text.
           const row = Array.from(
             document.querySelectorAll<HTMLElement>(
-              '.SigmaShell__conversation button, .SigmaShell__conversation [role="button"]'
+              '.SigmaShell__conversation [aria-labelledby]'
             )
-          ).find(el => labels.includes((el.textContent ?? '').trim()));
+          ).find(el => {
+            const id = el.getAttribute('aria-labelledby');
+            const label = id ? document.getElementById(id) : null;
+            return labels.includes((label?.textContent ?? '').trim());
+          });
           row?.click();
         }
         return;
@@ -838,6 +1039,51 @@ export function SigmaShell({
           }
         }
         return;
+      }
+
+      // ---- emoji picker open on a message: arrows or 1-9 choose
+      const picker = document.querySelector('.module-ReactionPickerPicker');
+      if (picker && zone === 'messages') {
+        const btns = Array.from(
+          picker.querySelectorAll<HTMLElement>('button')
+        );
+        const at = btns.findIndex(b => b === document.activeElement);
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const n = ev.key === 'ArrowRight' ? at + 1 : at - 1;
+          btns[(n + btns.length) % btns.length]?.focus();
+        } else if (/^[1-9]$/.test(ev.key)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          btns[Number(ev.key) - 1]?.click();
+        }
+        return;
+      }
+
+      // ---- / searches, n starts a chat
+      if (
+        !typing &&
+        !modalOpen &&
+        (zone === 'menu' || zone === 'list' || zone === 'messages')
+      ) {
+        if (ev.key === '/') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (zone === 'messages') {
+            startChatSearch();
+          } else {
+            setZone('list');
+            setTimeout(() => searchRef.current?.focus(), 0);
+          }
+          return;
+        }
+        if (ev.key === 'n' || ev.key === 'N') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setPalette('contacts');
+          return;
+        }
       }
 
       // ---- viewing mode: moving through messages
@@ -886,10 +1132,16 @@ export function SigmaShell({
             });
             setMenuIndex(0);
           }
-        } else if (ev.key.toLowerCase() === 'r' && selectedMessageId) {
+        } else if (
+          selectedMessageId &&
+          ACTIONS.some(a => a.key === ev.key.toLowerCase())
+        ) {
           ev.preventDefault();
           ev.stopPropagation();
-          runAction('r', selectedMessageId);
+          const a = ACTIONS.find(x => x.key === ev.key.toLowerCase());
+          if (a) {
+            runAction(a.key, selectedMessageId);
+          }
         } else if (ev.key === 'Escape') {
           ev.preventDefault();
           ev.stopPropagation();
@@ -1030,6 +1282,16 @@ export function SigmaShell({
       }
 
       if (zone === 'list') {
+        if (ev.key === 'Escape' && query !== '') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          setQuery('');
+          if (chatScope) {
+            setChatScope(false);
+            onSearch('');
+          }
+          return;
+        }
         if (modalOpen) {
           return;
         }
@@ -1045,13 +1307,10 @@ export function SigmaShell({
         } else if (section === 'chats') {
           if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
             ev.preventDefault();
-            const c = conversations[clamped];
-            if (c) {
-              open(c.id);
-            }
+            activateChat(clamped);
           }
         } else if (section === 'calls') {
-          const call = calls[clamped];
+          const call = shownCalls[clamped];
           if (!call) {
             return;
           }
@@ -1110,6 +1369,18 @@ export function SigmaShell({
     isMuted,
     onMute,
     i18n,
+    isRecording,
+    hasVoiceDraft,
+    onCancelRecording,
+    onNickname,
+    startChatSearch,
+    activateChat,
+    chatScope,
+    query,
+    onSearch,
+    ourConversationId,
+    shownCalls,
+    chatTargets,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
@@ -1158,9 +1429,9 @@ export function SigmaShell({
         >
           {renderConversationView(selectedConversationId)}
         </div>
-      ) : conversations[clamped] ? (
+      ) : chatTargets[clamped] ? (
         <Preview
-          conversationId={conversations[clamped].id}
+          conversationId={chatTargets[clamped].id}
           loadPreview={loadPreview}
         />
       ) : null;
@@ -1188,11 +1459,26 @@ export function SigmaShell({
   return (
     <div className="SigmaShell">
       <div className="SigmaShell__col SigmaShell__col--menu">
-        <div className="SigmaShell__title">Sigma</div>
+        <div className="SigmaShell__title">Sigma67</div>
         {SECTIONS.map(menuRow)}
       </div>
       <div className="SigmaShell__col SigmaShell__col--list" ref={listRef}>
         <div className="SigmaShell__title">{sectionTitle}</div>
+        <div className="SigmaShell__search">
+          <input
+            ref={searchRef}
+            className="SigmaShell__search-input"
+            spellCheck={false}
+            placeholder={
+              chatScope && searchScope
+                ? `Search in ${searchScope}`
+                : 'Search  ( / )'
+            }
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onFocus={() => setZone('list')}
+          />
+        </div>
         {rows.map((r, i) => {
           const highlighted = i === clamped;
           const focused = zone === 'list';
@@ -1213,10 +1499,7 @@ export function SigmaShell({
               onClick={() => {
                 setHighlight(i);
                 if (section === 'chats') {
-                  const c = conversations[i];
-                  if (c) {
-                    open(c.id);
-                  }
+                  activateChat(i);
                 } else {
                   setZone('list');
                 }
@@ -1297,8 +1580,11 @@ export function SigmaShell({
                 i === menuIndex ? 'SigmaShell__menu-row--focus' : ''
               }`}
             >
-              <u>{a.first}</u>
+              {a.first ? <u>{a.first}</u> : null}
               {a.label}
+              {a.hint ? (
+                <span className="SigmaShell__menu-hint">{a.hint}</span>
+              ) : null}
             </div>
           ))}
         </div>

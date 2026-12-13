@@ -113,7 +113,6 @@ export const createTemplate = (
       label: i18n('icu:mainMenuView'),
       submenu: [
         {
-          accelerator: 'CmdOrCtrl+0',
           label: i18n('icu:viewMenuResetZoom'),
           click: zoomReset,
         },

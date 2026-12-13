@@ -656,3 +656,36 @@
     color: var(--sg-muted);
   }
 }
+
+// Search bar at the top of every list column.
+.SigmaShell__search {
+  flex: none;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--sg-border);
+
+  &-input {
+    width: 100%;
+    padding: 6px 8px;
+    background: var(--sg-bg);
+    border: 1px solid var(--sg-border);
+    color: var(--sg-fg);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+
+    &:focus {
+      border-color: var(--sg-accent);
+    }
+
+    &::placeholder {
+      color: var(--sg-dim);
+    }
+  }
+}
+
+.SigmaShell__menu-hint {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--sg-muted);
+  font-size: 12px;
+}

@@ -9,8 +9,18 @@ import { SigmaShell } from '../../components/SigmaShell.dom.tsx';
 import type { SigmaSection } from '../../components/SigmaShell.dom.tsx';
 import { SmartConversationView } from './ConversationView.preload.tsx';
 import type { SmartNavTabsProps } from './NavTabs.preload.tsx';
-import { getIntl } from '../selectors/user.std.ts';
+import { getIntl, getUserConversationId } from '../selectors/user.std.ts';
 import {
+  getSearchResults,
+  getMessageSearchResultSelector,
+} from '../selectors/search.preload.ts';
+import { useSearchActions } from '../ducks/search.preload.ts';
+import { getComposerStateForConversation } from '../ducks/composer.preload.ts';
+import { RecordingState } from '../../types/AudioRecorder.std.ts';
+import { isVoiceMessage } from '../../util/Attachment.std.ts';
+import type { StateType } from '../reducer.preload.ts';
+import {
+  getAllComposableConversations,
   getAllConversationsUnreadStats,
   getConversationSelector,
   getLeftPaneLists,
@@ -76,13 +86,34 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     setMuteExpiration,
     showConversation,
   } = useConversationsActions();
-  const { startRecording } = useAudioRecorderActions();
+  const { startRecording, cancelRecording } = useAudioRecorderActions();
+  const { updateSearchTerm, endSearch, searchInConversation } =
+    useSearchActions();
+  const ourConversationId = useSelector(getUserConversationId);
+  const searchResults = useSelector(getSearchResults);
+  const getMessageResult = useSelector(getMessageSearchResultSelector);
+  const composable = useSelector(getAllComposableConversations);
+  const isRecording = useSelector(
+    (state: StateType) =>
+      state.audioRecorder.recordingState === RecordingState.Recording
+  );
+  const hasVoiceDraft = useSelector((state: StateType) =>
+    selectedConversationId
+      ? getComposerStateForConversation(
+          state.composer,
+          selectedConversationId
+        ).attachments.some(a => isVoiceMessage(a))
+      : false
+  );
   const { updateChatFolderStateOnTargetConversationChanged } =
     useChatFolderActions();
-  const { saveDraftRecordingIfNeeded, setQuoteByMessageId } =
+  const { saveDraftRecordingIfNeeded, setQuoteByMessageId, onClearAttachments } =
     useComposerActions();
-  const { toggleForwardMessagesModal, toggleDeleteMessagesModal } =
-    useGlobalModalActions();
+  const {
+    toggleForwardMessagesModal,
+    toggleDeleteMessagesModal,
+    toggleEditNicknameAndNoteModal,
+  } = useGlobalModalActions();
 
   useEffect(() => {
     let cancelled = false;
@@ -320,6 +351,91 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     [setMuteExpiration]
   );
 
+  const onCancelRecording = useCallback(() => {
+    if (isRecording) {
+      void cancelRecording();
+    }
+    if (selectedConversationId) {
+      void onClearAttachments(selectedConversationId);
+    }
+  }, [isRecording, cancelRecording, onClearAttachments, selectedConversationId]);
+
+  const onInfo = useCallback(
+    (messageId: string) => {
+      void changeLocation({
+        tab: NavTab.Chats,
+        details: {
+          conversationId: selectedConversationId,
+          panels: {
+            direction: 'push' as const,
+            isAnimating: false,
+            leafPanelOnly: false,
+            stack: [{ type: PanelType.MessageDetails, args: { messageId } }],
+            wasAnimated: false,
+            watermark: 0,
+          },
+        },
+      } as Location);
+    },
+    [changeLocation, selectedConversationId]
+  );
+
+  const onNickname = useCallback(
+    (conversationId: string) => {
+      toggleEditNicknameAndNoteModal({ conversationId });
+    },
+    [toggleEditNicknameAndNoteModal]
+  );
+
+  const onSearch = useCallback(
+    (term: string) => {
+      if (term.trim() === '') {
+        endSearch();
+      } else {
+        updateSearchTerm(term);
+      }
+    },
+    [endSearch, updateSearchTerm]
+  );
+
+  const onSearchInChat = useCallback(
+    (conversationId: string) => {
+      searchInConversation(conversationId);
+    },
+    [searchInConversation]
+  );
+
+  const onGoToMessage = useCallback(
+    (conversationId: string, messageId: string) => {
+      showConversation({ conversationId, messageId });
+    },
+    [showConversation]
+  );
+
+  const messageResults = searchResults.messageResults;
+  const messageHits = (
+    'results' in messageResults ? messageResults.results : []
+  )
+    .map(r => {
+      const m = getMessageResult(r.id);
+      if (!m) {
+        return undefined;
+      }
+      const other = m.from.isMe ? m.to : m.from;
+      return {
+        id: m.id,
+        conversationId: m.conversationId,
+        title: other.title,
+        snippet: (m.snippet || m.body || '').replace(/<<[a-z]+>>/g, ''),
+      };
+    })
+    .filter(<T,>(x: T | undefined): x is T => x != null);
+
+  const contacts = composable.map(c => ({
+    id: c.id,
+    title: c.isMe ? 'Note to self' : c.title,
+  }));
+
   const onClearQuote = useCallback(() => {
     if (selectedConversationId) {
       void setQuoteByMessageId(selectedConversationId, undefined);
@@ -390,6 +506,18 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       onReply={onReply}
       onClearQuote={onClearQuote}
       onVoice={onVoice}
+      ourConversationId={ourConversationId}
+      isRecording={isRecording}
+      hasVoiceDraft={hasVoiceDraft}
+      onCancelRecording={onCancelRecording}
+      onInfo={onInfo}
+      onNickname={onNickname}
+      onSearch={onSearch}
+      onSearchInChat={onSearchInChat}
+      onGoToMessage={onGoToMessage}
+      messageHits={messageHits}
+      searchScope={searchResults.searchConversationName}
+      contacts={contacts}
       onMute={onMute}
       onForward={onForward}
       onDelete={onDelete}
