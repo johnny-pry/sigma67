@@ -313,7 +313,8 @@
   color: var(--sg-muted) !important;
   font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
 
-  * {
+  // Not the icon font: glyphs (close, back, send, search) would turn into boxes.
+  *:not(.axo-symbol-glyph):not([class*='symbol']):not([class*='Symbol']):not([class*='icon']):not([class*='Icon']):not(svg):not(path) {
     font-family: inherit;
   }
 
@@ -875,6 +876,6 @@ html.sigma-square .axo-symbol-glyph[data-axo-symbol-glyph='\E0EB']::before {
 
 // Tooltips use the same monospace font as the rest of Sigma67.
 .sigma-tooltip,
-.sigma-tooltip * {
+.sigma-tooltip *:not(.axo-symbol-glyph) {
   font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace !important;
 }

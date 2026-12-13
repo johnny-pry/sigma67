@@ -209,6 +209,78 @@ export function ForwardMessagesModal({
     }
   }, [isEditingMessage, onClose, setIsEditingMessage]);
 
+  // ---- Sigma: keyboard control of the forward dialog.
+  // Step 1: ↑ ↓ move the highlight, Enter ticks / unticks, Ctrl+Enter continues.
+  // Step 2 (message editor): Ctrl+Enter sends (the editor handles it itself).
+  const [kbIndex, setKbIndex] = useState(0);
+  useEffect(() => {
+    setKbIndex(0);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    function onKeyDown(ev: KeyboardEvent) {
+      if (cannotMessage) {
+        return;
+      }
+      const consume = () => {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      };
+      if (ev.key === 'Enter' && ev.ctrlKey) {
+        if (isEditingMessage) {
+          if (ev.target instanceof HTMLElement && ev.target.closest('.ql-editor')) {
+            return; // the message editor sends by itself
+          }
+          consume();
+          forwardMessages();
+        } else if (hasContactsSelected) {
+          consume();
+          if (isLonelyDraftEditable) {
+            setIsEditingMessage(true);
+          } else {
+            forwardMessages();
+          }
+        }
+        return;
+      }
+      if (isEditingMessage || ev.ctrlKey || ev.altKey || ev.metaKey) {
+        return;
+      }
+      if (ev.key === 'ArrowDown') {
+        consume();
+        setKbIndex(i => Math.min(i + 1, filteredConversations.length - 1));
+      } else if (ev.key === 'ArrowUp') {
+        consume();
+        setKbIndex(i => Math.max(i - 1, 0));
+      } else if (ev.key === 'Enter') {
+        consume();
+        const contact = filteredConversations[kbIndex];
+        if (
+          contact &&
+          !(
+            hasSelectedMaximumNumberOfContacts &&
+            !selectedConversationIdsSet.has(contact.id)
+          )
+        ) {
+          toggleSelectedConversation(contact.id);
+        }
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [
+    cannotMessage,
+    isEditingMessage,
+    isLonelyDraftEditable,
+    hasContactsSelected,
+    hasSelectedMaximumNumberOfContacts,
+    selectedConversationIdsSet,
+    filteredConversations,
+    kbIndex,
+    forwardMessages,
+    toggleSelectedConversation,
+  ]);
+
   const rowCount = filteredConversations.length;
   const getRow = (index: number): undefined | Row => {
     const contact = filteredConversations[index];
@@ -348,6 +420,9 @@ export function ForwardMessagesModal({
                             className="module-ForwardMessageModal__list-wrapper"
                             ref={ref}
                           >
+                            <style>
+                              {`.module-ForwardMessageModal [role="row"][aria-rowindex="${kbIndex + 1}"] { background: var(--sg-sel, #283457); }`}
+                            </style>
                             <ConversationList
                               dimensions={
                                 size?.hidden === false ? size : undefined
@@ -391,6 +466,7 @@ export function ForwardMessagesModal({
                                 return <div />;
                               }}
                               rowCount={rowCount}
+                              scrollToRowIndex={kbIndex}
                               shouldRecomputeRowHeights={false}
                               resetShouldRecomputeRowHeights={
                                 shouldNeverBeCalled
