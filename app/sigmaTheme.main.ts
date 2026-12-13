@@ -32,7 +32,7 @@ const MAP: Record<string, string> = {
 function parse(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of text.split('\n')) {
-    const m = /^\s*([A-Za-z0-9_]+)\s*=\s*["']?([^"'#\s]+)["']?\s*(?:#.*)?$/.exec(
+    const m = /^\s*([A-Za-z0-9_]+)\s*=\s*["']?(#?[0-9A-Za-z]+)["']?\s*(?:#.*)?$/.exec(
       line
     );
     if (m?.[1] && m[2]) {
