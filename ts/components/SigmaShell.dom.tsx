@@ -12,11 +12,16 @@ import { focusableSelector } from '../util/focusableSelectors.std.ts';
 
 export type SigmaSection = 'chats' | 'calls' | 'profile' | 'settings';
 
-const SECTIONS: ReadonlyArray<{ id: SigmaSection; label: string }> = [
-  { id: 'chats', label: 'Chats' },
-  { id: 'calls', label: 'Calls' },
-  { id: 'profile', label: 'Profile' },
-  { id: 'settings', label: 'Settings' },
+// `at` is the index of the underlined letter, which is also the key.
+const SECTIONS: ReadonlyArray<{
+  id: SigmaSection;
+  label: string;
+  at: number;
+}> = [
+  { id: 'chats', label: 'Chats', at: 0 },
+  { id: 'calls', label: 'Calls', at: 2 },
+  { id: 'profile', label: 'Profile', at: 0 },
+  { id: 'settings', label: 'Settings', at: 0 },
 ];
 
 type Zone = 'menu' | 'list' | 'content' | 'chat' | 'messages';
@@ -397,7 +402,9 @@ export function SigmaShell({
 
   // Moving through Profile / Settings items shows that page on the right.
   useEffect(() => {
-    if (zone === 'menu') {
+    // Only while the list has the focus. Inside the page (zone 'content') the
+    // page navigates itself, e.g. Appearance > Chat color.
+    if (zone !== 'list') {
       return;
     }
     if (section === 'profile') {
@@ -508,6 +515,19 @@ export function SigmaShell({
           ev.preventDefault();
           onSelectSection('settings');
           setZone('menu');
+          return;
+        }
+        if (ev.key >= '1' && ev.key <= '4') {
+          const target = SECTIONS[Number(ev.key) - 1];
+          if (target) {
+            ev.preventDefault();
+            (document.activeElement as HTMLElement | null)?.blur();
+            if (selectedConversationId) {
+              onCloseConversation();
+            }
+            onSelectSection(target.id);
+            setZone('list');
+          }
           return;
         }
         if (ev.key === '.') {
@@ -702,6 +722,14 @@ export function SigmaShell({
         } else if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
           ev.preventDefault();
           setZone('list');
+        } else {
+          const hit = SECTIONS.find(
+            x => x.label[x.at]?.toLowerCase() === ev.key.toLowerCase()
+          );
+          if (hit) {
+            ev.preventDefault();
+            onSelectSection(hit.id);
+          }
         }
         return;
       }
@@ -769,6 +797,7 @@ export function SigmaShell({
     menuIndex,
     profileOpen,
     onSelectSection,
+    onCloseConversation,
     onOpenProfile,
     onCloseProfile,
     onCall,
@@ -797,7 +826,11 @@ export function SigmaShell({
           setZone('menu');
         }}
       >
-        <span className="SigmaShell__label">{s.label}</span>
+        <span className="SigmaShell__label">
+          {s.label.slice(0, s.at)}
+          <u>{s.label[s.at]}</u>
+          {s.label.slice(s.at + 1)}
+        </span>
         {s.id === 'chats' && unreadChats > 0 ? (
           <span className="SigmaShell__badge">{unreadChats}</span>
         ) : null}
