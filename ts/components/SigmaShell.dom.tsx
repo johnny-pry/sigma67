@@ -423,6 +423,24 @@ export function SigmaShell({
 
   useEffect(() => {
     function onKeyDown(ev: KeyboardEvent) {
+      // Ctrl+Enter saves the Profile / Settings page you are on.
+      if (
+        ev.ctrlKey &&
+        ev.key === 'Enter' &&
+        zone === 'content' &&
+        document.querySelector('[aria-modal="true"]') == null
+      ) {
+        const save = document.querySelector<HTMLButtonElement>(
+          '.SigmaShell__embed button[class*="strong-primary"]:not([disabled])'
+        );
+        if (save) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          save.click();
+        }
+        return;
+      }
+
       // Ctrl shortcuts work everywhere, even while typing.
       if (ev.ctrlKey && !ev.altKey && !ev.shiftKey) {
         if (ev.key === '0') {
