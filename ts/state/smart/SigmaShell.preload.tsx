@@ -20,6 +20,7 @@ import {
 } from '../selectors/search.preload.ts';
 import { useSearchActions } from '../ducks/search.preload.ts';
 import type { Emoji } from '../../axo/emoji.std.ts';
+import { useLightboxActions } from '../ducks/lightbox.preload.ts';
 import { getPreferredReactionEmoji } from '../selectors/items.dom.ts';
 import { getComposerStateForConversation } from '../ducks/composer.preload.ts';
 import { RecordingState } from '../../types/AudioRecorder.std.ts';
@@ -104,6 +105,13 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
     showConversation,
   } = useConversationsActions();
   const { startRecording, cancelRecording } = useAudioRecorderActions();
+  const { showLightboxForViewOnceMedia } = useLightboxActions();
+  const onViewOnce = useCallback(
+    (messageId: string) => {
+      showLightboxForViewOnceMedia(messageId);
+    },
+    [showLightboxForViewOnceMedia]
+  );
   const { updateSearchTerm, endSearch, searchInConversation } =
     useSearchActions();
   const ourConversationId = useSelector(getUserConversationId);
@@ -623,6 +631,7 @@ export const SmartSigmaShell = memo(function SmartSigmaShell({
       getOwnReaction={getOwnReaction}
       onReact={onReact}
       onReactWith={onReactWith}
+      onViewOnce={onViewOnce}
       call={call}
       onAcceptCall={onAcceptCall}
       onCutCall={onCutCall}

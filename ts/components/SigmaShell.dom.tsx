@@ -335,6 +335,7 @@ export type SigmaShellProps = Readonly<{
   reactionEmoji: ReadonlyArray<string>;
   getOwnReaction: (messageId: string) => string | undefined;
   onReact: (messageId: string, index: number) => void;
+  onViewOnce: (messageId: string) => void;
   onReactWith: (messageId: string, emoji: Emoji.Variant) => void;
   call: {
     ringing: boolean;
@@ -498,6 +499,7 @@ export function SigmaShell({
   getOwnReaction,
   onReact,
   onReactWith,
+  onViewOnce,
   call,
   onAcceptCall,
   onCutCall,
@@ -1376,13 +1378,26 @@ export function SigmaShell({
           const media = el?.querySelector<HTMLElement>(
             '.module-image, .module-image__image, .module-message__img-attachment'
           );
-          if (media) {
+          const viewOnce = el?.querySelector(
+            '.module-message__tap-to-view__icon--ready'
+          );
+          if (viewOnce && selectedMessageId) {
+            // View-once photo / video: opens once, then it is gone.
+            onViewOnce(selectedMessageId);
+          } else if (media) {
             media.click();
           } else if (el) {
             const r = el.getBoundingClientRect();
+            // Room for the whole menu: below the message, or above it if needed.
+            const h = menuActions.length * 34 + 10;
+            const below = r.bottom + 4;
+            const y =
+              below + h <= window.innerHeight - 8
+                ? below
+                : Math.max(8, r.top - h - 4);
             setMenuPos({
               x: Math.max(8, Math.min(r.left + 24, window.innerWidth - 220)),
-              y: Math.max(8, Math.min(r.bottom + 4, window.innerHeight - 160)),
+              y: Math.min(y, window.innerHeight - h - 8),
             });
             setMenuIndex(0);
           }
@@ -1647,6 +1662,8 @@ export function SigmaShell({
     onReact,
     onReactWith,
     selectedMessageId,
+    onViewOnce,
+    menuActions,
   ]);
 
   function menuRow(s: (typeof SECTIONS)[number]): JSX.Element {
